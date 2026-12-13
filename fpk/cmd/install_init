@@ -1,0 +1,9 @@
+#!/bin/bash
+for bin in python3 zstd; do
+    if ! command -v "$bin" >/dev/null 2>&1; then
+        echo "缺少依赖：$bin" > "${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+        exit 1
+    fi
+done
+command -v convert >/dev/null 2>&1 || echo "提示：未安装 ImageMagick，封面与模糊底图不可用" > "${TRIM_TEMP_LOGFILE:-/dev/stderr}"
+exit 0

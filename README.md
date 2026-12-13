@@ -87,6 +87,29 @@ cat data/pair.json        # 看配对码
 - 如果 DSH 会话不在 `/vol2/@apphome/fn-deepseek-harness/sessions`，改 compose 里的挂载与 `AURORA_SESSIONS`
 - 更新：`git pull && docker compose up -d --build`
 
+## 飞牛 FPK 安装包
+
+Release 里提供可直接在飞牛应用中心“手动安装”的包：
+
+```text
+aurora-desk-5.0.0.fpk
+```
+
+安装步骤：
+
+1. 打开飞牛「应用中心」→ 左下角「手动安装」
+2. 选择 `aurora-desk-5.0.0.fpk`
+3. 未签名包会提示“未经验证应用”，确认继续
+4. 安装完成后从桌面「极光副屏」打开
+
+说明：
+
+- FPK 以 **root** 运行（需要读飞牛音乐库与系统指标），由应用中心管理启停，端口 `8791`
+- 配对码在 `sudo cat /var/apps/aurora-desk/var/pair-code.txt`（实际路径 `/vol2/@appdata/aurora-desk/pair-code.txt`）
+- 卸载时会自动恢复被注入的飞牛音乐首页
+- 本地重新构建：`cd fpk && ./build.sh`（需要 `fnpack` 与 ImageMagick）
+- `--nosign` 仅用于本地/手动安装；上架应用中心需要飞牛开发者证书签名
+
 ## 编译 Android App
 
 需要 JDK 17 与 Android SDK（`platforms;android-35`、`build-tools;35.0.0`）。
@@ -162,6 +185,7 @@ server/             NAS 桥接服务、播放器上报、Web 兜底界面
 android/            原生 Android 工程与无 Gradle 构建脚本
 tools/              一键安装、远程安装、看配对码、卸载、音乐页注入、ADB、Windows 上报
 docker/             Dockerfile 与 docker-compose.yml
+fpk/                飞牛 FPK 工程与构建脚本
 ```
 
 ## 安全

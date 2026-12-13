@@ -1,0 +1,38 @@
+#!/bin/bash
+# 构建飞牛 fnOS FPK（未签名，本地调试/手动安装用）
+set -euo pipefail
+ROOT=$(cd "$(dirname "$0")" && pwd)
+REPO=$(cd "$ROOT/.." && pwd)
+BUILD="$ROOT/build/aurora-desk"
+DIST="$ROOT/dist"
+FNPACK=${FNPACK:-fnpack}
+
+command -v "$FNPACK" >/dev/null 2>&1 || {
+  echo "找不到 fnpack，请先安装：https://developer.fnnas.com/docs/cli/fnpack/"
+  exit 1
+}
+command -v convert >/dev/null 2>&1 || { echo "需要 ImageMagick（convert）生成图标"; exit 1; }
+
+VERSION=$(awk -F= '/^version=/{gsub(/[ \t]/,"",$2); print $2}' "$ROOT/manifest")
+rm -rf "$BUILD"
+mkdir -p "$BUILD"/{app/server,app/tools,app/ui/images,cmd,config,wizard}
+
+cp "$ROOT/manifest" "$BUILD/"
+cp -a "$ROOT/cmd/." "$BUILD/cmd/"
+cp -a "$ROOT/config/." "$BUILD/config/"
+cp "$ROOT/app/ui/config" "$BUILD/app/ui/config"
+cp -a "$REPO/server/." "$BUILD/app/server/"
+cp "$REPO/tools/inject-music.py" "$BUILD/app/tools/"
+
+SRC="$REPO/android/res/mipmap-xxxhdpi/ic_launcher.png"
+convert "$SRC" -resize 64x64 "$BUILD/ICON.PNG"
+convert "$SRC" -resize 256x256 "$BUILD/ICON_256.PNG"
+for s in 16 24 48 64 72 96 128 256; do
+  convert "$SRC" -resize ${s}x${s} "$BUILD/app/ui/images/icon_$s.png"
+done
+
+cd "$ROOT"
+"$FNPACK" build --nosign -d "$BUILD"
+mkdir -p "$DIST"
+mv "$ROOT/aurora-desk.fpk" "$DIST/aurora-desk-$VERSION.fpk"
+echo "built: $DIST/aurora-desk-$VERSION.fpk"

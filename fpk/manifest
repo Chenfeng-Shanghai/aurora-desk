@@ -1,0 +1,17 @@
+appname=aurora-desk
+version=5.0.0
+display_name=极光副屏
+desc=安卓桌面副屏的 NAS 桥接服务：智能体状态、飞牛音乐歌词、设备性能、DeepSeek 余额。
+source=thirdparty
+platform=all
+maintainer=Aurora Desk
+distributor=Aurora Desk
+maintainer_url=https://github.com/Chenfeng-Shanghai/aurora-desk
+distributor_url=https://github.com/Chenfeng-Shanghai/aurora-desk
+desktop_uidir=ui
+desktop_applaunchname=aurora-desk.main
+service_port=8791
+checkport=true
+ctl_stop=true
+disable_authorization_path=true
+changelog=首个 FPK 版本：极光副屏 5.0.0。

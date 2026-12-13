@@ -1,0 +1,20 @@
+#!/bin/bash
+DATA="${TRIM_PKGVAR:-/var/apps/aurora-desk/var}"
+PORT="${TRIM_SERVICE_PORT:-8791}"
+mkdir -p "$DATA"
+chmod 700 "$DATA"
+python3 "${TRIM_APPDEST}/tools/inject-music.py" --bridge-port "$PORT" \
+    --backup "$DATA/music-index.backup.html" || true
+"$(dirname "$0")/main" start || true
+sleep 1
+if [ -f "$DATA/pair.json" ]; then
+    code=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("code",""))' "$DATA/pair.json" 2>/dev/null || true)
+    if [ -n "$code" ]; then
+        printf '%s\n' "$code" > "$DATA/pair-code.txt"
+        chmod 600 "$DATA/pair-code.txt"
+        if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+            echo "极光副屏配对码：$code（也可查看 $DATA/pair-code.txt）" >> "$TRIM_TEMP_LOGFILE"
+        fi
+    fi
+fi
+exit 0

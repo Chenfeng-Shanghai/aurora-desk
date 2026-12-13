@@ -25,3 +25,6 @@ crash.log
 aibox.log
 aurora.log
 .DS_Store
+fpk/build/
+fpk/dist/
+*.fpk
