@@ -1,5 +1,5 @@
 (function () {
-  window.__jiguangLoaded = true;
+  window.__auroraLoaded = true;
   var base = "http://" + location.hostname + ":8791";
   try {
     var cs = document.currentScript;
@@ -23,8 +23,8 @@
   }
 
   function post(body) {
-    window.__jiguangSends = (window.__jiguangSends || 0) + 1;
-    window.__jiguangLast = body;
+    window.__auroraSends = (window.__auroraSends || 0) + 1;
+    window.__auroraLast = body;
     var sent = false;
     try {
       if (navigator.sendBeacon) {
@@ -73,8 +73,8 @@
   }
 
   function hook(el) {
-    if (!el || el.__jiguangPlayer) return;
-    el.__jiguangPlayer = 1;
+    if (!el || el.__auroraPlayer) return;
+    el.__auroraPlayer = 1;
     ["play", "pause", "playing", "seeking", "seeked", "ended", "loadedmetadata", "ratechange"]
       .forEach(function (ev) {
         el.addEventListener(ev, function () {

@@ -1,5 +1,5 @@
 #!/bin/bash
-# 构建吉光副屏 APK（无需 Gradle）
+# 构建极光副屏 APK（无需 Gradle）
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
@@ -56,16 +56,16 @@ cp "$OUT/apk/base.apk" "$OUT/apk/unsigned.apk"
 
 echo "== sign =="
 KEYSTORE="$ROOT/keystore/jiguang.p12"
-PASS=${KEYSTORE_PASS:-jiguang-desk}
+PASS=${KEYSTORE_PASS:-aurora-desk}
 mkdir -p "$ROOT/keystore"
 if [ ! -f "$KEYSTORE" ]; then
   keytool -genkeypair -keystore "$KEYSTORE" -storetype PKCS12 \
     -storepass "$PASS" -keypass "$PASS" -alias jiguang \
     -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=Jiguang Desk, O=Jiguang, C=CN" >/dev/null 2>&1
+    -dname "CN=Aurora Desk, O=Jiguang, C=CN" >/dev/null 2>&1
 fi
 "$BT/apksigner" sign --ks "$KEYSTORE" --ks-pass "pass:$PASS" \
-  --ks-key-alias jiguang --out "$OUT/jiguang-desk.apk" "$OUT/apk/aligned.apk"
+  --ks-key-alias jiguang --out "$OUT/aurora-desk.apk" "$OUT/apk/aligned.apk"
 
 echo "== done =="
-ls -lh "$OUT/jiguang-desk.apk"
+ls -lh "$OUT/aurora-desk.apk"

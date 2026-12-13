@@ -119,6 +119,6 @@ public class Orb extends View {
         t.setTypeface(Theme.regular());
         t.setTextSize(r * 0.11f);
         t.setColor(Theme.alpha(0xFFFFFFFF, 0.42f));
-        c.drawText("JIGUANG", cx, cy + r * 0.52f, t);
+        c.drawText("AURORA", cx, cy + r * 0.52f, t);
     }
 }

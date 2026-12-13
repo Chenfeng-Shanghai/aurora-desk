@@ -1,0 +1,22 @@
+services:
+  aurora-desk:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: aurora-desk
+    restart: unless-stopped
+    # host 网络便于直接使用 8791 并拿到真实 LAN IP
+    network_mode: host
+    user: "0:0"
+    environment:
+      AURORA_DATA: /data
+      AURORA_PORT: "8791"
+      AURORA_SESSIONS: /sessions
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+    volumes:
+      - ./data:/data
+      # 飞牛音乐数据库与封面/歌词（只读）
+      - /usr/local/apps/@appdata/trim.music:/usr/local/apps/@appdata/trim.music:ro
+      - /vol2/@appmeta/trim.music:/vol2/@appmeta/trim.music:ro
+      # DSH 会话目录（按实际安装位置改）
+      - /vol2/@apphome/fn-deepseek-harness/sessions:/sessions:ro

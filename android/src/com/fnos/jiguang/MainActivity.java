@@ -377,7 +377,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(Theme.dp(this, 5), Theme.dp(this, 5));
         dlp.rightMargin = Theme.dp(this, 8);
         brandRow.addView(dotAccent, dlp);
-        brandText = label("吉光", compact ? 8 : 9, Theme.ACCENT, true);
+        brandText = label("极光", compact ? 8 : 9, Theme.ACCENT, true);
         brandText.setLetterSpacing(0.45f);
         brandRow.addView(brandText);
         left.addView(brandRow);
@@ -995,7 +995,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(Theme.dp(this, 6), Theme.dp(this, 6));
         dlp.rightMargin = Theme.dp(this, 9);
         brandRow.addView(dot, dlp);
-        TextView brand = label("吉光", 10, Theme.ACCENT, true);
+        TextView brand = label("极光", 10, Theme.ACCENT, true);
         brand.setLetterSpacing(0.42f);
         brandRow.addView(brand);
         card.addView(brandRow);

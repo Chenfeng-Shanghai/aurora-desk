@@ -3,7 +3,7 @@ param(
   [int]$IntervalMs = 800
 )
 
-# 读取 Windows 系统媒体会话（SMTC），把 播放/暂停/进度 发给吉光副屏。
+# 读取 Windows 系统媒体会话（SMTC），把 播放/暂停/进度 发给极光副屏。
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 
 $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {

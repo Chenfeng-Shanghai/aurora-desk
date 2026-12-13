@@ -1,11 +1,11 @@
 #!/bin/bash
-# 吉光副屏 · NAS 一键安装（fnOS / 任何有 systemd 的 Linux）
+# 极光副屏 · NAS 一键安装（fnOS / 任何有 systemd 的 Linux）
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
-PREFIX=${PREFIX:-/opt/jiguang-desk}
-SERVICE=${SERVICE_NAME:-jiguang-desk}
-PORT=${JIGUANG_PORT:-8791}
+PREFIX=${PREFIX:-/opt/aurora-desk}
+SERVICE=${SERVICE_NAME:-aurora-desk}
+PORT=${AURORA_PORT:-8791}
 INJECT=1
 DEEPSEEK_KEY=${DEEPSEEK_API_KEY:-}
 
@@ -51,7 +51,7 @@ fi
 
 cat > "/etc/systemd/system/$SERVICE.service" <<EOF
 [Unit]
-Description=Jiguang Desk
+Description=Aurora Desk
 After=network-online.target
 Wants=network-online.target
 
@@ -59,8 +59,8 @@ Wants=network-online.target
 Type=simple
 User=root
 WorkingDirectory=$PREFIX/server
-Environment=JIGUANG_DATA=$PREFIX/data
-Environment=JIGUANG_PORT=$PORT
+Environment=AURORA_DATA=$PREFIX/data
+Environment=AURORA_PORT=$PORT
 ExecStart=/usr/bin/python3 $PREFIX/server/server.py
 Restart=on-failure
 RestartSec=3
@@ -96,7 +96,7 @@ IP=$(ip -4 -o addr show 2>/dev/null | awk '$2!="lo" && $4!~/^127\./ {split($4,a,
 
 echo
 echo "=============================================="
-echo " 吉光副屏已安装"
+echo " 极光副屏已安装"
 echo " 服务：$SERVICE   状态：$(systemctl is-active "$SERVICE")"
 echo " 目录：$PREFIX"
 echo " 地址：http://${IP:-<NAS-IP>}:$PORT/"

@@ -1,4 +1,4 @@
-# 吉光副屏 · 安卓桌面显示 / 桌搭小屏 · Jiguang Desk
+# 极光副屏 · 安卓桌面显示 / 桌搭小屏 · Aurora Desk
 
 把一台闲置安卓设备变成桌面显示副屏：显示这台飞牛（fnOS）上 DeepSeek Harness 智能体的工作状态、飞牛音乐正在播放的歌与歌词、设备性能、DeepSeek 余额，外加时钟和专注计时。
 
@@ -9,6 +9,8 @@
 - 服务端一键安装，自带配对码
 
 > 界面以深色玻璃卡片为主；截图里没有放个人数据，克隆后自己跑一下就能看到实际效果。
+>
+> 发布包与更新说明：<https://github.com/Chenfeng-Shanghai/aurora-desk/releases>
 
 ## 关键词
 
@@ -35,23 +37,31 @@
 
 要求：fnOS（或任何有 systemd 的 Linux）、root、Python 3、`zstd`；封面模糊需要 ImageMagick（`convert`）。
 
+**SSH 一行安装**（下载仓库并自动安装）：
+
 ```bash
-git clone https://github.com/Chenfeng-Shanghai/jiguang-desk.git
-cd jiguang-desk
+curl -fsSL https://raw.githubusercontent.com/Chenfeng-Shanghai/aurora-desk/main/tools/install-remote.sh | sudo bash -s -- --deepseek-key sk-你的DeepSeekKey
+```
+
+本地克隆方式：
+
+```bash
+git clone https://github.com/Chenfeng-Shanghai/aurora-desk.git
+cd aurora-desk
 sudo ./tools/install.sh --deepseek-key sk-你的DeepSeekKey
 ```
 
 脚本会：
 
-1. 把服务安装到 `/opt/jiguang-desk`
-2. 创建并启动 `jiguang-desk.service`（开机自启）
+1. 把服务安装到 `/opt/aurora-desk`
+2. 创建并启动 `aurora-desk.service`（开机自启）
 3. 给飞牛音乐首页注入播放上报脚本（原文件备份到 `data/music-index.backup.html`）
 4. 生成配对码并打印访问地址
 
 常用参数：
 
 ```bash
-sudo ./tools/install.sh --port 8791 --prefix /opt/jiguang-desk --no-inject
+sudo ./tools/install.sh --port 8791 --prefix /opt/aurora-desk --no-inject
 ```
 
 卸载 / 恢复音乐页：
@@ -61,6 +71,21 @@ sudo ./tools/uninstall.sh          # 停服务，保留数据
 sudo ./tools/uninstall.sh --purge  # 连数据一起删
 ./tools/restore-music.sh           # 只恢复音乐首页
 ```
+
+## Docker 部署
+
+仓库自带 `docker/Dockerfile` 与 `docker/docker-compose.yml`，适合不想改宿主机 systemd 的场景：
+
+```bash
+cd docker
+DEEPSEEK_API_KEY=sk-你的Key docker compose up -d --build
+cat data/pair.json        # 看配对码
+```
+
+- 使用 `network_mode: host`，直接占用宿主机 8791，`/api/hello` 能拿到真实 LAN IP
+- 以 root 运行并只读挂载飞牛音乐数据库、封面/歌词和 DSH 会话目录
+- 如果 DSH 会话不在 `/vol2/@apphome/fn-deepseek-harness/sessions`，改 compose 里的挂载与 `AURORA_SESSIONS`
+- 更新：`git pull && docker compose up -d --build`
 
 ## 编译 Android App
 
@@ -72,7 +97,7 @@ export ANDROID_SDK_ROOT=/path/to/android-sdk
 ./android/build.sh
 ```
 
-产物：`android/build/jiguang-desk.apk`。首次编译会用 `keytool` 生成签名（`android/keystore/`，不要提交）。
+产物：`android/build/aurora-desk.apk`。首次编译会用 `keytool` 生成签名（`android/keystore/`，不要提交）。
 
 安装后打开 App，输入安装脚本打印的配对码即可；服务器地址默认 `http://192.168.0.8:8791`，可在配对页改。
 
@@ -113,7 +138,7 @@ powershell -ExecutionPolicy Bypass -File media-reporter.ps1 -Bridge http://192.1
 服务每 3 分钟请求一次 `https://api.deepseek.com/user/balance`，Key 来源优先级：
 
 1. 环境变量 `DEEPSEEK_API_KEY`
-2. `/opt/jiguang-desk/data/deepseek.key`（安装脚本 `--deepseek-key` 写入，权限 600）
+2. `/opt/aurora-desk/data/deepseek.key`（安装脚本 `--deepseek-key` 写入，权限 600）
 
 Key 只留在 NAS，不会下发到 App。
 
@@ -121,13 +146,13 @@ Key 只留在 NAS，不会下发到 App。
 
 | 变量 | 默认值 | 说明 |
 |---|---|---|
-| `JIGUANG_PORT` | `8791` | 服务端口 |
-| `JIGUANG_DATA` | `<服务目录>/data` | 数据、配对码、缓存 |
-| `JIGUANG_SESSIONS` | DSH 默认会话目录 | 智能体状态来源 |
-| `JIGUANG_MUSIC_DB` | 飞牛音乐 SQLite | 播放记录 |
-| `JIGUANG_LYRIC_DIR` | 飞牛音乐歌词库 | LRC 歌词 |
-| `JIGUANG_COVER_DIR` | 飞牛音乐封面目录 | 专辑图 / 主色提取 |
-| `JIGUANG_ADB` | `adb` | ADB 可执行文件 |
+| `AURORA_PORT` | `8791` | 服务端口 |
+| `AURORA_DATA` | `<服务目录>/data` | 数据、配对码、缓存 |
+| `AURORA_SESSIONS` | DSH 默认会话目录 | 智能体状态来源 |
+| `AURORA_MUSIC_DB` | 飞牛音乐 SQLite | 播放记录 |
+| `AURORA_LYRIC_DIR` | 飞牛音乐歌词库 | LRC 歌词 |
+| `AURORA_COVER_DIR` | 飞牛音乐封面目录 | 专辑图 / 主色提取 |
+| `AURORA_ADB` | `adb` | ADB 可执行文件 |
 | `DEEPSEEK_API_KEY` | 空 | 余额接口 Key |
 
 ## 目录
@@ -135,7 +160,8 @@ Key 只留在 NAS，不会下发到 App。
 ```
 server/             NAS 桥接服务、播放器上报、Web 兜底界面
 android/            原生 Android 工程与无 Gradle 构建脚本
-tools/              一键安装、卸载、音乐页注入、ADB、Windows 上报
+tools/              一键安装、远程安装、看配对码、卸载、音乐页注入、ADB、Windows 上报
+docker/             Dockerfile 与 docker-compose.yml
 ```
 
 ## 安全

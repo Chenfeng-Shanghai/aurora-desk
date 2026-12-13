@@ -1,10 +1,10 @@
 #!/bin/bash
-# 卸载吉光副屏，并恢复被注入的飞牛音乐首页
+# 卸载极光副屏，并恢复被注入的飞牛音乐首页
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
-PREFIX=${PREFIX:-/opt/jiguang-desk}
-SERVICE=${SERVICE_NAME:-jiguang-desk}
+PREFIX=${PREFIX:-/opt/aurora-desk}
+SERVICE=${SERVICE_NAME:-aurora-desk}
 PURGE=0
 
 while [ $# -gt 0 ]; do

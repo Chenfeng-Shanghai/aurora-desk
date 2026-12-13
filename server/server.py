@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""吉光副屏服务：智能体状态 + 飞牛音乐（含暂停）+ 本机性能。
+"""极光副屏服务：智能体状态 + 飞牛音乐（含暂停）+ 本机性能。
 
 以 root 运行：直接读飞牛音乐 SQLite，并用 ss 观察音频流活动。
 """
@@ -19,14 +19,14 @@ from urllib.parse import parse_qs, urlparse
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(ROOT, "static")
 ASSETS = os.path.join(ROOT, "assets")
-DATA = os.environ.get("JIGUANG_DATA") or os.path.join(ROOT, "data")
+DATA = os.environ.get("AURORA_DATA") or os.path.join(ROOT, "data")
 PAIR_PATH = os.path.join(DATA, "pair.json")
-SESSIONS = os.environ.get("JIGUANG_SESSIONS", "/vol2/@apphome/fn-deepseek-harness/sessions")
-MUSIC_DB = os.environ.get("JIGUANG_MUSIC_DB", "/usr/local/apps/@appdata/trim.music/db/music.db")
-LYRIC_DIR = os.environ.get("JIGUANG_LYRIC_DIR", "/vol2/@appmeta/trim.music/lyric-sqlite")
-COVER_DIR = os.environ.get("JIGUANG_COVER_DIR", "/vol2/@appmeta/trim.music/cover/album")
+SESSIONS = os.environ.get("AURORA_SESSIONS", "/vol2/@apphome/fn-deepseek-harness/sessions")
+MUSIC_DB = os.environ.get("AURORA_MUSIC_DB", "/usr/local/apps/@appdata/trim.music/db/music.db")
+LYRIC_DIR = os.environ.get("AURORA_LYRIC_DIR", "/vol2/@appmeta/trim.music/lyric-sqlite")
+COVER_DIR = os.environ.get("AURORA_COVER_DIR", "/vol2/@appmeta/trim.music/cover/album")
 CACHE_DIR = os.path.join(DATA, "cache")
-PORT = int(os.environ.get("JIGUANG_PORT", "8791"))
+PORT = int(os.environ.get("AURORA_PORT", "8791"))
 PAUSE_GAP = float(os.environ.get("AIBOX_PAUSE_GAP", "7"))
 SCAN_GAP = 0.35
 
@@ -72,7 +72,7 @@ BALANCE_LOCK = threading.Lock()
 BALANCE = {"ok": False, "currency": "CNY", "total": 0.0, "granted": 0.0,
            "topped": 0.0, "available": False, "updated": 0, "error": "加载中"}
 KEY_FILE = os.path.join(DATA, "deepseek.key")
-ADB_BIN = os.environ.get("JIGUANG_ADB") or shutil.which("adb") or "adb"
+ADB_BIN = os.environ.get("AURORA_ADB") or shutil.which("adb") or "adb"
 ADB_CONF = os.path.join(DATA, "media_adb.json")
 
 
@@ -886,7 +886,7 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path, qs = parsed.path, parse_qs(parsed.query)
         if path == "/api/hello":
-            self._json(200, {"ok": True, "name": "吉光副屏", "ips": lan_ips(), "port": PORT})
+            self._json(200, {"ok": True, "name": "极光副屏", "ips": lan_ips(), "port": PORT})
             return
         if path in ("/api/art", "/api/blur"):
             if not self._authed(qs):
@@ -1047,7 +1047,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(403, {"ok": False, "error": "配对码不对"})
             return
         FAILS["n"] = 0
-        self._json(200, {"ok": True, "token": PAIR["token"], "name": "吉光副屏"})
+        self._json(200, {"ok": True, "token": PAIR["token"], "name": "极光副屏"})
 
     def _file(self, path, content_type):
         if not os.path.isfile(path):
