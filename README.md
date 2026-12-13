@@ -108,7 +108,9 @@ aurora-desk-5.0.0.fpk
 1. 打开飞牛「应用中心」→ 左下角「手动安装」
 2. 选择 `aurora-desk-5.0.0.fpk`
 3. 未签名包会提示“未经验证应用”，确认继续
-4. 安装完成后从桌面「极光副屏」打开
+4. 安装完成后从桌面「极光副屏」打开，会进入**服务端管理页**：显示授权码、服务地址和手机 App 下载入口
+
+这个页面是给 NAS 管理员的，不是显示端：它不会要求输入配对码，而是把授权码展示出来，引导你在手机/平板上安装 APK 并配对。
 
 说明：
 
@@ -121,7 +123,7 @@ aurora-desk-5.0.0.fpk
   sudo appcenter-cli stop aurora-desk && sudo appcenter-cli start aurora-desk
   ```
 - 卸载时会自动恢复被注入的飞牛音乐首页
-- 本地重新构建：`cd fpk && ./build.sh`（需要 `fnpack` 与 ImageMagick）
+- 本地重新构建：`cd fpk && APK=/path/to/aurora-desk.apk ./build.sh`（需要 `fnpack` 与 ImageMagick；APK 会一起打进 FPK，管理页可直接下载）
 - `--nosign` 仅用于本地/手动安装；上架应用中心需要飞牛开发者证书签名
 
 ## 编译 Android App

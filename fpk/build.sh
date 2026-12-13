@@ -24,6 +24,12 @@ cp "$ROOT/app/ui/config" "$BUILD/app/ui/config"
 cp -a "$REPO/server/." "$BUILD/app/server/"
 cp "$REPO/tools/inject-music.py" "$BUILD/app/tools/"
 
+if [ -n "${APK:-}" ] && [ -f "$APK" ]; then
+  mkdir -p "$BUILD/app/server/static/download"
+  cp "$APK" "$BUILD/app/server/static/download/aurora-desk.apk"
+  echo "bundled APK: $APK"
+fi
+
 SRC="$REPO/android/res/mipmap-xxxhdpi/ic_launcher.png"
 convert "$SRC" -resize 64x64 "$BUILD/ICON.PNG"
 convert "$SRC" -resize 256x256 "$BUILD/ICON_256.PNG"

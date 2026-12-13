@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>极光副屏 · 服务端</title>
+<style>
+:root{color-scheme:dark;--bg:#080a0f;--text:#eef0f6;--sub:#8d93a6;--accent:#c9b8ff;--line:rgba(255,255,255,.09);--glass:rgba(255,255,255,.045)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:
+ radial-gradient(900px 500px at 15% -10%, rgba(154,120,255,.22), transparent 60%),
+ radial-gradient(700px 420px at 100% 110%, rgba(80,180,255,.14), transparent 60%),
+ var(--bg);
+ color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+ display:flex;align-items:center;justify-content:center;padding:32px 0}
+.wrap{width:min(760px,92vw)}
+.brand{display:flex;align-items:center;gap:10px;color:var(--accent);font-size:12px;letter-spacing:.18em;margin:0 0 18px 6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px var(--accent)}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.065),rgba(255,255,255,.025));border:1px solid var(--line);border-radius:28px;padding:34px;backdrop-filter:blur(24px);box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.kicker{font-size:11px;letter-spacing:.22em;color:var(--accent);font-weight:600}
+h1{font-size:clamp(24px,4vw,34px);font-weight:300;margin:10px 0 8px;letter-spacing:-.01em}
+.lead{color:var(--sub);font-size:14px;line-height:1.7;margin:0 0 26px}
+.label{font-size:11px;letter-spacing:.18em;color:var(--sub);margin-bottom:8px}
+.code{font-family:"SFMono-Regular",Consolas,monospace;font-size:clamp(38px,9vw,58px);font-weight:300;letter-spacing:.16em;color:var(--accent);line-height:1.1;text-shadow:0 0 30px rgba(201,184,255,.25)}
+.copy{margin-top:10px;background:rgba(201,184,255,.12);border:1px solid rgba(201,184,255,.25);color:var(--accent);border-radius:999px;padding:8px 16px;font-size:12px;cursor:pointer}
+.copy:hover{background:rgba(201,184,255,.2)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:26px 0 4px}
+.box{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.value{font-size:14px;color:var(--text);word-break:break-all;margin-top:4px}
+.ok{color:#7ee2b8}
+.steps{margin:24px 0 0;padding:0 0 0 20px;color:var(--sub);font-size:14px;line-height:1.9}
+.steps b{color:var(--text);font-weight:500}
+.steps code{color:var(--accent);background:rgba(201,184,255,.08);padding:1px 6px;border-radius:6px}
+.btn{display:inline-block;margin-top:8px;background:var(--accent);color:#14101f;text-decoration:none;font-weight:600;font-size:13px;padding:11px 18px;border-radius:999px}
+.btn:hover{filter:brightness(1.08)}
+.note{color:#6f7588;font-size:11.5px;line-height:1.7;margin:24px 0 0;border-top:1px solid var(--line);padding-top:16px}
+.foot{color:#4e5364;font-size:11px;text-align:center;margin-top:16px;letter-spacing:.08em}
+@media(max-width:560px){.card{padding:24px}.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><span class="dot"></span> 极光副屏 · AURORA DESK</div>
+  <div class="card">
+    <div class="kicker">服务端已就绪</div>
+    <h1>把手机变成桌面副屏</h1>
+    <p class="lead">NAS 负责数据，手机 / 平板只负责显示。在手机安装 App，填入下面的授权码即可配对。</p>
+    <div class="label">授权码</div>
+    <div class="code" id="code">{{CODE}}</div>
+    <button class="copy" id="copy">复制授权码</button>
+    <div class="grid">
+      <div class="box"><div class="label">服务地址</div><div class="value">http://{{HOST}}:{{PORT}}</div></div>
+      <div class="box"><div class="label">状态</div><div class="value ok">● 运行中</div></div>
+    </div>
+    <ol class="steps">
+      <li><b>下载 Android App</b><br><a class="btn" href="/download/apk">下载极光副屏 APK</a></li>
+      <li>安装后打开，服务器地址填 <code>http://{{HOST}}:{{PORT}}</code></li>
+      <li>输入授权码 <code>{{CODE}}</code>，开始使用</li>
+    </ol>
+    <p class="note">这是 NAS 服务端管理页，不是显示端。显示端请用手机 / 平板安装 APK。<br>授权码等同配对凭证，请只分享给要配对的设备，并确保服务只在可信局域网内访问。</p>
+  </div>
+  <div class="foot">aurora-desk · v{{VERSION}}</div>
+</div>
+<script>
+var code = document.getElementById('code').textContent.trim();
+document.getElementById('copy').addEventListener('click', function () {
+  var done = function () { var b = document.getElementById('copy'); b.textContent = '已复制'; setTimeout(function(){ b.textContent = '复制授权码'; }, 1500); };
+  if (navigator.clipboard) { navigator.clipboard.writeText(code).then(done, done); }
+  else { var t = document.createElement('textarea'); t.value = code; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(t); done(); }
+});
+</script>
+</body>
+</html>

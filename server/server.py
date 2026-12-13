@@ -3,6 +3,7 @@
 
 以 root 运行：直接读飞牛音乐 SQLite，并用 ss 观察音频流活动。
 """
+import html as html_lib
 import json
 import os
 import re
@@ -27,6 +28,11 @@ LYRIC_DIR = os.environ.get("AURORA_LYRIC_DIR", "/vol2/@appmeta/trim.music/lyric-
 COVER_DIR = os.environ.get("AURORA_COVER_DIR", "/vol2/@appmeta/trim.music/cover/album")
 CACHE_DIR = os.path.join(DATA, "cache")
 PORT = int(os.environ.get("AURORA_PORT", "8791"))
+APP_VERSION = os.environ.get("AURORA_VERSION", "5.0.1")
+APK_PATH = os.path.join(STATIC, "download", "aurora-desk.apk")
+APK_URL = os.environ.get(
+    "AURORA_APK_URL",
+    "https://github.com/Chenfeng-Shanghai/aurora-desk/releases/download/v5.0.0/aurora-desk-5.0.0.apk")
 PAUSE_GAP = float(os.environ.get("AURORA_PAUSE_GAP", "7"))
 SCAN_GAP = 0.35
 
@@ -942,6 +948,12 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
+        if path in ("/setup", "/admin"):
+            self._setup_page()
+            return
+        if path == "/download/apk":
+            self._download_apk()
+            return
         if path in ("/", "/index.html"):
             self._file(os.path.join(STATIC, "index.html"), "text/html; charset=utf-8")
             return
@@ -1048,6 +1060,45 @@ class Handler(BaseHTTPRequestHandler):
             return
         FAILS["n"] = 0
         self._json(200, {"ok": True, "token": PAIR["token"], "name": "极光副屏"})
+
+    def _setup_page(self):
+        try:
+            with open(os.path.join(STATIC, "setup.html"), "r", encoding="utf-8") as fh:
+                page = fh.read()
+        except OSError:
+            self._json(500, {"ok": False, "error": "setup page missing"})
+            return
+        pair = load_pair()
+        requested = (self.headers.get("Host") or "").split(":")[0]
+        if re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", requested):
+            host = requested
+        else:
+            ips = lan_ips()
+            host = ips[0] if ips else "NAS-IP"
+        code = html_lib.escape(str(pair.get("code", "")))
+        page = (page.replace("{{CODE}}", code)
+                    .replace("{{HOST}}", html_lib.escape(host))
+                    .replace("{{PORT}}", str(PORT))
+                    .replace("{{VERSION}}", html_lib.escape(APP_VERSION)))
+        data = page.encode("utf-8")
+        self._headers(200, "text/html; charset=utf-8", len(data))
+        self.wfile.write(data)
+
+    def _download_apk(self):
+        if os.path.isfile(APK_PATH):
+            with open(APK_PATH, "rb") as fh:
+                data = fh.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/vnd.android.package-archive")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Disposition", 'attachment; filename="aurora-desk.apk"')
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        self.send_response(302)
+        self.send_header("Location", APK_URL)
+        self.end_headers()
 
     def _file(self, path, content_type):
         if not os.path.isfile(path):
