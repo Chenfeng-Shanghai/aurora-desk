@@ -27,7 +27,7 @@ LYRIC_DIR = os.environ.get("AURORA_LYRIC_DIR", "/vol2/@appmeta/trim.music/lyric-
 COVER_DIR = os.environ.get("AURORA_COVER_DIR", "/vol2/@appmeta/trim.music/cover/album")
 CACHE_DIR = os.path.join(DATA, "cache")
 PORT = int(os.environ.get("AURORA_PORT", "8791"))
-PAUSE_GAP = float(os.environ.get("AIBOX_PAUSE_GAP", "7"))
+PAUSE_GAP = float(os.environ.get("AURORA_PAUSE_GAP", "7"))
 SCAN_GAP = 0.35
 
 TOOL_LABELS = {
@@ -955,7 +955,7 @@ class Handler(BaseHTTPRequestHandler):
     def _stream(self):
         peer = self.client_address[0] if self.client_address else "?"
         try:
-            with open(os.path.join(DATA, "aibox.log"), "a", encoding="utf-8") as fh:
+            with open(os.path.join(DATA, "aurora.log"), "a", encoding="utf-8") as fh:
                 fh.write("%s SSE open %s\n" % (time.strftime("%m-%d %H:%M:%S"), peer))
         except OSError:
             pass
@@ -988,7 +988,7 @@ class Handler(BaseHTTPRequestHandler):
         except (BrokenPipeError, ConnectionResetError, OSError):
             pass
         try:
-            with open(os.path.join(DATA, "aibox.log"), "a", encoding="utf-8") as fh:
+            with open(os.path.join(DATA, "aurora.log"), "a", encoding="utf-8") as fh:
                 fh.write("%s SSE close %s\n" % (time.strftime("%m-%d %H:%M:%S"), peer))
         except OSError:
             pass
@@ -1067,12 +1067,12 @@ def mime_of(name):
 
 
 def main():
-    threading.Thread(target=balance_loop, name="aibox-balance", daemon=True).start()
-    threading.Thread(target=adb_media_loop, name="aibox-adb-media", daemon=True).start()
-    threading.Thread(target=refresh_loop, name="aibox-refresh", daemon=True).start()
+    threading.Thread(target=balance_loop, name="aurora-balance", daemon=True).start()
+    threading.Thread(target=adb_media_loop, name="aurora-adb-media", daemon=True).start()
+    threading.Thread(target=refresh_loop, name="aurora-refresh", daemon=True).start()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     server.daemon_threads = True
-    print("aibox listening on 0.0.0.0:%d" % PORT, flush=True)
+    print("aurora-desk listening on 0.0.0.0:%d" % PORT, flush=True)
     server.serve_forever()
 
 

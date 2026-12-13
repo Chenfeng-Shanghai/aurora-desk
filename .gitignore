@@ -23,4 +23,5 @@ __pycache__/
 *.log
 crash.log
 aibox.log
+aurora.log
 .DS_Store
