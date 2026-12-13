@@ -106,6 +106,12 @@ aurora-desk-5.0.0.fpk
 
 - FPK 以 **root** 运行（需要读飞牛音乐库与系统指标），由应用中心管理启停，端口 `8791`
 - 配对码在 `sudo cat /var/apps/aurora-desk/var/pair-code.txt`（实际路径 `/vol2/@appdata/aurora-desk/pair-code.txt`）
+- 配置 DeepSeek Key（可选）：
+  ```bash
+  sudo sh -c 'echo sk-你的Key > /var/apps/aurora-desk/var/deepseek.key'
+  sudo chmod 600 /var/apps/aurora-desk/var/deepseek.key
+  sudo appcenter-cli stop aurora-desk && sudo appcenter-cli start aurora-desk
+  ```
 - 卸载时会自动恢复被注入的飞牛音乐首页
 - 本地重新构建：`cd fpk && ./build.sh`（需要 `fnpack` 与 ImageMagick）
 - `--nosign` 仅用于本地/手动安装；上架应用中心需要飞牛开发者证书签名
