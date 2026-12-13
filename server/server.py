@@ -422,13 +422,11 @@ class Music:
         try:
             row = con.execute(
                 """
-                select h.track_id, h.updated_at, t.guid as tguid, af.guid as aguid,
-                       t.title, t.duration_ms, al.name as album,
+                select h.track_id, h.updated_at, t.guid as tguid, t.title, t.duration_ms, al.name as album,
                        t.cover_guid as tcover, al.cover_guid as acover,
                        (select l.stored_guid from lyric l where l.track_id=t.id order by l.id desc limit 1) as lyric_guid
                 from play_history h
                 join track t on t.id = h.track_id
-                left join audio_file af on af.id = t.audio_file_id
                 left join album al on al.id = t.album_id
                 where h.user_id = (select id from user where name='admin' order by id limit 1)
                 order by h.updated_at desc limit 1
@@ -443,7 +441,6 @@ class Music:
                     "artists": artists, "duration": int(row["duration_ms"] or 0),
                     "updated": row["updated_at"] or "", "lyric": row["lyric_guid"],
                     "guid": row["tguid"] or "",
-                    "aguid": row["aguid"] or "",
                     "cover": row["tcover"] or row["acover"] or ""}
         finally:
             con.close()
