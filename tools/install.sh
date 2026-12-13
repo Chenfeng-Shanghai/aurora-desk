@@ -70,7 +70,8 @@ WantedBy=multi-user.target
 EOF
 
 systemctl daemon-reload
-systemctl enable --now "$SERVICE"
+systemctl enable "$SERVICE"
+systemctl restart "$SERVICE"
 sleep 1.2
 systemctl is-active "$SERVICE" >/dev/null || {
   echo "服务启动失败，查看：journalctl -u $SERVICE -n 50"
