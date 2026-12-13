@@ -1,6 +1,6 @@
-# 吉光副屏 · Jiguang Desk
+# 吉光副屏 · 安卓桌面显示 / 桌搭小屏 · Jiguang Desk
 
-把一台闲置安卓设备变成桌面副屏：显示这台飞牛（fnOS）上 DeepSeek Harness 智能体的工作状态、飞牛音乐正在播放的歌与歌词、设备性能、DeepSeek 余额，外加时钟和专注计时。
+把一台闲置安卓设备变成桌面显示副屏：显示这台飞牛（fnOS）上 DeepSeek Harness 智能体的工作状态、飞牛音乐正在播放的歌与歌词、设备性能、DeepSeek 余额，外加时钟和专注计时。
 
 - 纯原生 Android（Java，无 WebView），全屏沉浸、左右滑动切页
 - 横屏自动变成一屏总览，不用滑动
