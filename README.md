@@ -58,6 +58,14 @@ sudo ./tools/install.sh --deepseek-key sk-你的DeepSeekKey
 3. 给飞牛音乐首页注入播放上报脚本（原文件备份到 `data/music-index.backup.html`）
 4. 生成配对码并打印访问地址
 
+随时查看配对码：
+
+```bash
+sudo ./tools/show-code.sh
+# FPK 安装也可以直接：
+sudo cat /var/apps/aurora-desk/var/pair-code.txt
+```
+
 常用参数：
 
 ```bash
@@ -128,7 +136,7 @@ export ANDROID_SDK_ROOT=/path/to/android-sdk
 
 产物：`android/build/aurora-desk.apk`。首次编译会用 `keytool` 生成签名（`android/keystore/`，不要提交）。
 
-安装后打开 App，输入安装脚本打印的配对码即可；服务器地址默认 `http://192.168.0.8:8791`，可在配对页改。
+安装后打开 App，输入安装脚本打印的配对码即可；服务地址填 NAS 的局域网 IP + 端口 `8791`（例如 `http://192.168.1.10:8791`），可在配对页修改。
 
 ## 音乐进度同步
 
@@ -145,7 +153,7 @@ export ANDROID_SDK_ROOT=/path/to/android-sdk
 运行 [tools/windows/media-reporter.ps1](tools/windows/media-reporter.ps1)，读取 Windows 系统媒体会话（SMTC）后上报：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File media-reporter.ps1 -Bridge http://192.168.0.8:8791
+powershell -ExecutionPolicy Bypass -File media-reporter.ps1 -Bridge http://<NAS-IP>:8791
 ```
 
 只要播放器出现在 Windows 音量弹窗的媒体控制里，就能读到；不向系统暴露媒体会话的 Electron 客户端读不到。
