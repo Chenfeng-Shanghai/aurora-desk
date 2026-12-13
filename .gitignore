@@ -1,0 +1,26 @@
+# 运行时数据与密钥
+server/data/
+data/
+*.key
+*.p12
+*.jks
+keystore/
+android/keystore/
+android/build/
+
+# 构建产物
+build/
+*.apk
+*.apks
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 日志与临时文件
+*.log
+crash.log
+aibox.log
+.DS_Store

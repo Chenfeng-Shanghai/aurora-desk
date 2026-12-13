@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07111c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>吉光副屏</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="/assets/pet.png">
+</head>
+<body>
+<div id="pair" class="pair">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><span></span><span></span></div>
+    <div>
+      <div class="brand-name">吉光副屏</div>
+      <div class="brand-sub">配对这台飞牛上的智能体</div>
+    </div>
+  </div>
+  <h1>三种连接里，走局域网</h1>
+  <p class="lead">手机和飞牛在同一个 Wi-Fi。配对之后，这块屏会跟着智能体变表情，并读 admin 正在听的歌。</p>
+  <div class="conn">
+    <div class="conn-card dim"><b>USB</b><span>副屏不走有线</span></div>
+    <div class="conn-card on"><b>Wi-Fi</b><span id="pairHost">正在找服务器</span></div>
+    <div class="conn-card dim"><b>蓝牙</b><span>状态走网络，不走蓝牙</span></div>
+  </div>
+  <label class="code-label" for="code">配对码</label>
+  <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位数字">
+  <button id="pairBtn" class="go">配对</button>
+  <div id="pairMsg" class="msg"></div>
+</div>
+
+<div id="app" class="app hidden">
+  <header class="top">
+    <div>
+      <div class="kicker" id="kicker">AI 工作状态</div>
+      <div class="clock-mini" id="miniClock">--:--</div>
+    </div>
+    <div class="top-actions">
+      <button id="wakeBtn" class="chip" type="button">常亮</button>
+      <span class="link-dot" id="linkDot"></span>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section id="view-status" class="view on">
+      <div class="theme-stage" id="themeStage">
+        <canvas id="pixel" class="theme-canvas" width="640" height="420"></canvas>
+        <div class="theme-text" id="themeText">
+          <div class="en" id="enState">IDLE</div>
+          <div class="zh" id="zhState">待命</div>
+        </div>
+        <div class="theme-signal" id="themeSignal"><i></i><b id="sigLabel">待命</b></div>
+        <div class="theme-ink" id="themeInk"><i></i><em></em></div>
+        <div class="theme-star" id="themeStar"><i></i><s></s><s class="b"></s></div>
+      </div>
+      <div class="status-copy">
+        <div class="title-row">
+          <h2 id="agentTitle">等待会话</h2>
+          <span class="pill" id="agentPill">待命</span>
+        </div>
+        <p id="agentDetail">正在连接这台服务器</p>
+        <div class="meta" id="agentMeta"></div>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="themes" id="themes"></div>
+    </section>
+
+    <section id="view-monitor" class="view">
+      <h2 class="view-title">实时电脑监控</h2>
+      <p class="view-sub">CPU / 内存 / 磁盘 / 温度，一眼能看完</p>
+      <div class="gauges" id="gauges"></div>
+      <div class="bars" id="bars"></div>
+      <div class="net" id="net"></div>
+      <p class="note" id="gpuNote"></p>
+    </section>
+
+    <section id="view-lyric" class="view">
+      <div class="lyric-head">
+        <div class="note-icon">♪</div>
+        <div>
+          <div class="song" id="song">还没检测到播放</div>
+          <div class="artist" id="artist">admin · 飞牛音乐</div>
+        </div>
+      </div>
+      <div class="lyric-board">
+        <div class="line now" id="lineNow">未在播放</div>
+        <div class="line next" id="lineNext"></div>
+      </div>
+      <div class="seek"><i id="seekBar"></i></div>
+      <div class="seek-meta"><span id="pos">00:00</span><span id="dur">00:00</span></div>
+      <p class="note" id="lyricNote">歌词跟着 admin 账号的播放记录走。歌一开始，这里就会跟上。</p>
+    </section>
+
+    <section id="view-clock" class="view">
+      <div class="clock-board" id="clockBoard"></div>
+      <div class="themes" id="clockStyles"></div>
+    </section>
+
+    <section id="view-pet" class="view">
+      <div class="pet-stage">
+        <div class="pet-glow"></div>
+        <img id="pet" class="pet" src="/assets/pet.png" alt="桌宠小猫">
+        <div class="bubble" id="petBubble">待命</div>
+      </div>
+      <p class="pet-caption" id="petCaption">从商品图裁下来的小猫。智能体一忙，它就跟着动。</p>
+    </section>
+
+    <section id="view-focus" class="view">
+      <div class="focus-ring">
+        <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"></circle><circle id="focusArc" cx="60" cy="60" r="52"></circle></svg>
+        <div>
+          <b id="focusTime">25:00</b>
+          <span id="focusLabel">专注模式</span>
+        </div>
+      </div>
+      <div class="focus-actions">
+        <button type="button" data-min="25">25 分</button>
+        <button type="button" data-min="45">45 分</button>
+        <button type="button" data-min="60">60 分</button>
+      </div>
+      <button id="focusToggle" class="go" type="button">开始专注</button>
+      <p class="note">计时在手机本地走。到点会响一声，点一下就能关掉。</p>
+    </section>
+  </main>
+
+  <nav class="nav">
+    <button type="button" data-view="status" class="on">状态</button>
+    <button type="button" data-view="monitor">监控</button>
+    <button type="button" data-view="lyric">歌词</button>
+    <button type="button" data-view="clock">时钟</button>
+    <button type="button" data-view="pet">桌宠</button>
+    <button type="button" data-view="focus">专注</button>
+  </nav>
+</div>
+<div id="alarm" class="alarm hidden">
+  <b>时间到</b>
+  <p id="alarmText">专注结束</p>
+  <button id="alarmOff" type="button">短按关闭</button>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>
