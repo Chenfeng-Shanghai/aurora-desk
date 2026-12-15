@@ -1,9 +1,9 @@
 #!/bin/bash
 # 极光副屏运行控制
-LOG_FILE="${TRIM_PKGVAR:-/var/apps/aurora-desk/var}/aurora.log"
-PID_FILE="${TRIM_PKGVAR:-/var/apps/aurora-desk/var}/app.pid"
+LOG_FILE="${TRIM_PKGVAR:-/var/apps/com.aurora.notes/var}/aurora.log"
+PID_FILE="${TRIM_PKGVAR:-/var/apps/com.aurora.notes/var}/app.pid"
 PORT="${TRIM_SERVICE_PORT:-8791}"
-DATA="${TRIM_PKGVAR:-/var/apps/aurora-desk/var}"
+DATA="${TRIM_PKGVAR:-/var/apps/com.aurora.notes/var}"
 
 log_msg() { echo "$(date '+%Y-%m-%d %H:%M:%S') - $*" >> "$LOG_FILE"; }
 
@@ -26,7 +26,7 @@ start_process() {
     fi
     mkdir -p "$DATA"
     log_msg "starting on port ${PORT}"
-    cd "${TRIM_APPDEST:-/var/apps/aurora-desk/target}/server" || return 1
+    cd "${TRIM_APPDEST:-/var/apps/com.aurora.notes/target}/server" || return 1
     AURORA_DATA="$DATA" AURORA_PORT="$PORT" nohup python3 server.py >> "$LOG_FILE" 2>&1 &
     printf '%s' "$!" > "$PID_FILE"
     sleep 1

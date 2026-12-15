@@ -14,6 +14,7 @@ command -v "$FNPACK" >/dev/null 2>&1 || {
 command -v convert >/dev/null 2>&1 || { echo "需要 ImageMagick（convert）生成图标"; exit 1; }
 
 VERSION=$(awk -F= '/^version=/{gsub(/[ \t]/,"",$2); print $2}' "$ROOT/manifest")
+APPNAME=$(awk -F= '/^appname=/{gsub(/[ \t]/,"",$2); print $2}' "$ROOT/manifest")
 rm -rf "$BUILD"
 mkdir -p "$BUILD"/{app/server,app/tools,app/ui/images,cmd,config,wizard}
 
@@ -46,5 +47,5 @@ else
   "$FNPACK" build --nosign -d "$BUILD"
 fi
 mkdir -p "$DIST"
-mv "$ROOT/aurora-desk.fpk" "$DIST/aurora-desk-$VERSION.fpk"
+mv "$ROOT/$APPNAME.fpk" "$DIST/aurora-desk-$VERSION.fpk"
 echo "built: $DIST/aurora-desk-$VERSION.fpk"

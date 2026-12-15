@@ -28,7 +28,7 @@ LYRIC_DIR = os.environ.get("AURORA_LYRIC_DIR", "/vol2/@appmeta/trim.music/lyric-
 COVER_DIR = os.environ.get("AURORA_COVER_DIR", "/vol2/@appmeta/trim.music/cover/album")
 CACHE_DIR = os.path.join(DATA, "cache")
 PORT = int(os.environ.get("AURORA_PORT", "8791"))
-APP_VERSION = os.environ.get("AURORA_VERSION", "5.0.1")
+APP_VERSION = os.environ.get("AURORA_VERSION", "5.0.2")
 APK_PATH = os.path.join(STATIC, "download", "aurora-desk.apk")
 APK_URL = os.environ.get(
     "AURORA_APK_URL",

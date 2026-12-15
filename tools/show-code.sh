@@ -5,7 +5,8 @@ PORT="${AURORA_PORT:-8791}"
 CANDIDATES=()
 [ -n "${AURORA_DATA:-}" ] && CANDIDATES+=("$AURORA_DATA/pair.json")
 CANDIDATES+=(
-  "/var/apps/aurora-desk/var/pair.json"       # 飞牛 FPK 安装
+  "/var/apps/com.aurora.notes/var/pair.json"  # 飞牛 FPK 安装
+  "/var/apps/aurora-desk/var/pair.json"       # 旧 FPK 应用名
   "/opt/aurora-desk/data/pair.json"           # systemd 安装
   "$(cd "$(dirname "$0")/.." && pwd)/data/pair.json"  # 源码目录
 )
@@ -15,7 +16,7 @@ for f in "${CANDIDATES[@]}"; do
 done
 if [ -z "$FILE" ]; then
   echo "找不到配对码文件。请用 sudo 运行，或先安装服务。"
-  echo "FPK 安装可试：sudo cat /var/apps/aurora-desk/var/pair-code.txt"
+  echo "FPK 安装可试：sudo cat /var/apps/com.aurora.notes/var/pair-code.txt"
   exit 1
 fi
 CODE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("code",""))' "$FILE")

@@ -63,7 +63,7 @@ sudo ./tools/install.sh --deepseek-key sk-你的DeepSeekKey
 ```bash
 sudo ./tools/show-code.sh
 # FPK 安装也可以直接：
-sudo cat /var/apps/aurora-desk/var/pair-code.txt
+sudo cat /var/apps/com.aurora.notes/var/pair-code.txt
 ```
 
 常用参数：
@@ -100,13 +100,13 @@ cat data/pair.json        # 看配对码
 Release 里提供可直接在飞牛应用中心“手动安装”的包：
 
 ```text
-aurora-desk-5.0.1.fpk
+aurora-desk-5.0.2.fpk
 ```
 
 安装步骤：
 
 1. 打开飞牛「应用中心」→ 左下角「手动安装」
-2. 选择 `aurora-desk-5.0.1.fpk`
+2. 选择 `aurora-desk-5.0.2.fpk`
 3. 未签名包会提示“未经验证应用”，确认继续
 4. 安装完成后从桌面「极光副屏」打开，会进入**服务端管理页**：显示授权码、服务地址和手机 App 下载入口
 
@@ -115,12 +115,12 @@ aurora-desk-5.0.1.fpk
 说明：
 
 - FPK 以 **root** 运行（需要读飞牛音乐库与系统指标），由应用中心管理启停，端口 `8791`
-- 配对码在 `sudo cat /var/apps/aurora-desk/var/pair-code.txt`（实际路径 `/vol2/@appdata/aurora-desk/pair-code.txt`）
+- 配对码在 `sudo cat /var/apps/com.aurora.notes/var/pair-code.txt`（实际路径 `/vol2/@appdata/com.aurora.notes/pair-code.txt`）
 - 配置 DeepSeek Key（可选）：
   ```bash
-  sudo sh -c 'echo sk-你的Key > /var/apps/aurora-desk/var/deepseek.key'
-  sudo chmod 600 /var/apps/aurora-desk/var/deepseek.key
-  sudo appcenter-cli stop aurora-desk && sudo appcenter-cli start aurora-desk
+  sudo sh -c 'echo sk-你的Key > /var/apps/com.aurora.notes/var/deepseek.key'
+  sudo chmod 600 /var/apps/com.aurora.notes/var/deepseek.key
+  sudo appcenter-cli stop com.aurora.notes && sudo appcenter-cli start com.aurora.notes
   ```
 - 卸载时会自动恢复被注入的飞牛音乐首页
 - 本地重新构建：`cd fpk && APK=/path/to/aurora-desk.apk ./build.sh`（需要 `fnpack` 与 ImageMagick；APK 会一起打进 FPK，管理页可直接下载）

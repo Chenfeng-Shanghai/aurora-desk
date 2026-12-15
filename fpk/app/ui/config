@@ -1,6 +1,6 @@
 {
   ".url": {
-    "aurora-desk.main": {
+    "com.aurora.notes.main": {
       "title": "极光副屏",
       "icon": "images/icon_{0}.png",
       "type": "url",

@@ -1,5 +1,5 @@
 #!/bin/bash
-DATA="${TRIM_PKGVAR:-/var/apps/aurora-desk/var}"
+DATA="${TRIM_PKGVAR:-/var/apps/com.aurora.notes/var}"
 PORT="${TRIM_SERVICE_PORT:-8791}"
 mkdir -p "$DATA"
 chmod 700 "$DATA"

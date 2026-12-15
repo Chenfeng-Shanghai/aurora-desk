@@ -1,5 +1,5 @@
 #!/bin/bash
-DATA="${TRIM_PKGVAR:-/var/apps/aurora-desk/var}"
+DATA="${TRIM_PKGVAR:-/var/apps/com.aurora.notes/var}"
 "$(dirname "$0")/main" stop || true
 if [ -f "$DATA/music-index.backup.html" ]; then
     python3 "${TRIM_APPDEST}/tools/inject-music.py" --restore \
