@@ -124,7 +124,13 @@ aurora-desk-5.0.1.fpk
   ```
 - 卸载时会自动恢复被注入的飞牛音乐首页
 - 本地重新构建：`cd fpk && APK=/path/to/aurora-desk.apk ./build.sh`（需要 `fnpack` 与 ImageMagick；APK 会一起打进 FPK，管理页可直接下载）
-- `--nosign` 仅用于本地/手动安装；上架应用中心需要飞牛开发者证书签名
+- 上架应用中心需要飞牛开发者证书签名；申请步骤见 <https://developer.fnnas.com/docs/quick-started/app-signing/>
+- 签名构建：
+  ```bash
+  fnpack cert import -key developer.key -crt developer.crt
+  KEY=$PWD/developer.key CERT=$PWD/developer.crt ./build.sh
+  ```
+  不传 `KEY/CERT` 时仍用 `--nosign` 生成本地调试包
 
 ## 编译 Android App
 

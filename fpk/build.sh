@@ -38,7 +38,13 @@ for s in 16 24 48 64 72 96 128 256; do
 done
 
 cd "$ROOT"
-"$FNPACK" build --nosign -d "$BUILD"
+if [ -n "${KEY:-}" ] && [ -n "${CERT:-}" ]; then
+  "$FNPACK" build -d "$BUILD" --key "$KEY" --cert "$CERT"
+elif [ "${SIGN:-0}" = "1" ]; then
+  "$FNPACK" build -d "$BUILD"
+else
+  "$FNPACK" build --nosign -d "$BUILD"
+fi
 mkdir -p "$DIST"
 mv "$ROOT/aurora-desk.fpk" "$DIST/aurora-desk-$VERSION.fpk"
 echo "built: $DIST/aurora-desk-$VERSION.fpk"
