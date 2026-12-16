@@ -16,14 +16,13 @@ command -v convert >/dev/null 2>&1 || { echo "需要 ImageMagick（convert）生
 VERSION=$(awk -F= '/^version=/{gsub(/[ \t]/,"",$2); print $2}' "$ROOT/manifest")
 APPNAME=$(awk -F= '/^appname=/{gsub(/[ \t]/,"",$2); print $2}' "$ROOT/manifest")
 rm -rf "$BUILD"
-mkdir -p "$BUILD"/{app/server,app/tools,app/ui/images,cmd,config,wizard}
+mkdir -p "$BUILD"/{app/server,app/ui/images,cmd,config,wizard}
 
 cp "$ROOT/manifest" "$BUILD/"
 cp -a "$ROOT/cmd/." "$BUILD/cmd/"
 cp -a "$ROOT/config/." "$BUILD/config/"
 cp "$ROOT/app/ui/config" "$BUILD/app/ui/config"
 cp -a "$REPO/server/." "$BUILD/app/server/"
-cp "$REPO/tools/inject-music.py" "$BUILD/app/tools/"
 
 if [ -n "${APK:-}" ] && [ -f "$APK" ]; then
   mkdir -p "$BUILD/app/server/static/download"

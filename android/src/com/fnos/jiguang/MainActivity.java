@@ -1168,7 +1168,7 @@ public class MainActivity extends Activity {
             if (!cover.equals(coverGuid)) loadCover(cover);
             applyAccent(music.optString("accent", "#7FD7FF"), false);
             if (serverPaused && !phoneEngaged) {
-                // 播放器上报的暂停位置最准，直接对齐
+                // 服务端报告暂停时直接对齐
                 long remote = music.optLong("positionMs", frozenPos);
                 if (Math.abs(remote - frozenPos) > 600) {
                     frozenPos = remote;

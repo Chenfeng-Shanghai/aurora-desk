@@ -6,7 +6,6 @@ REPO=$(cd "$(dirname "$0")/.." && pwd)
 PREFIX=${PREFIX:-/opt/aurora-desk}
 SERVICE=${SERVICE_NAME:-aurora-desk}
 PORT=${AURORA_PORT:-8791}
-INJECT=1
 DEEPSEEK_KEY=${DEEPSEEK_API_KEY:-}
 
 while [ $# -gt 0 ]; do
@@ -15,9 +14,8 @@ while [ $# -gt 0 ]; do
     --port) PORT="$2"; shift 2 ;;
     --service) SERVICE="$2"; shift 2 ;;
     --deepseek-key) DEEPSEEK_KEY="$2"; shift 2 ;;
-    --no-inject) INJECT=0; shift ;;
     -h|--help)
-      echo "用法: sudo $0 [--prefix DIR] [--port 8791] [--service NAME] [--deepseek-key KEY] [--no-inject]"
+      echo "用法: sudo $0 [--prefix DIR] [--port 8791] [--service NAME] [--deepseek-key KEY]"
       exit 0 ;;
     *) echo "未知参数: $1"; exit 1 ;;
   esac
@@ -78,11 +76,6 @@ systemctl is-active "$SERVICE" >/dev/null || {
   exit 1
 }
 
-if [ "$INJECT" = "1" ]; then
-  python3 "$REPO/tools/inject-music.py" --bridge-port "$PORT" \
-    --backup "$PREFIX/data/music-index.backup.html" || true
-fi
-
 CODE=""
 for i in 1 2 3 4 5; do
   if [ -f "$PREFIX/data/pair.json" ]; then
@@ -101,6 +94,5 @@ echo " 服务：$SERVICE   状态：$(systemctl is-active "$SERVICE")"
 echo " 目录：$PREFIX"
 echo " 地址：http://${IP:-<NAS-IP>}:$PORT/"
 echo " 配对码：${CODE:-请查看 $PREFIX/data/pair.json}"
-echo " 音乐上报：$([ "$INJECT" = "1" ] && echo 已注入（刷新音乐页生效） || echo 跳过)"
 echo " 卸载：sudo $REPO/tools/uninstall.sh"
 echo "=============================================="

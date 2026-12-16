@@ -9,7 +9,6 @@ import os
 import re
 import secrets
 import sqlite3
-import shutil
 import subprocess
 import threading
 import time
@@ -28,7 +27,7 @@ LYRIC_DIR = os.environ.get("AURORA_LYRIC_DIR", "/vol2/@appmeta/trim.music/lyric-
 COVER_DIR = os.environ.get("AURORA_COVER_DIR", "/vol2/@appmeta/trim.music/cover/album")
 CACHE_DIR = os.path.join(DATA, "cache")
 PORT = int(os.environ.get("AURORA_PORT", "8791"))
-APP_VERSION = os.environ.get("AURORA_VERSION", "5.0.2")
+APP_VERSION = os.environ.get("AURORA_VERSION", "5.0.3")
 APK_PATH = os.path.join(STATIC, "download", "aurora-desk.apk")
 APK_URL = os.environ.get(
     "AURORA_APK_URL",
@@ -72,14 +71,10 @@ def load_pair():
 
 PAIR = load_pair()
 FAILS = {"n": 0, "until": 0.0}
-PLAY_REPORT = {"guid": "", "title": "", "paused": True, "pos": 0, "dur": 0,
-               "recv": 0.0, "href": "", "src": ""}
 BALANCE_LOCK = threading.Lock()
 BALANCE = {"ok": False, "currency": "CNY", "total": 0.0, "granted": 0.0,
            "topped": 0.0, "available": False, "updated": 0, "error": "加载中"}
 KEY_FILE = os.path.join(DATA, "deepseek.key")
-ADB_BIN = os.environ.get("AURORA_ADB") or shutil.which("adb") or "adb"
-ADB_CONF = os.path.join(DATA, "media_adb.json")
 
 
 def lan_ips():
@@ -150,105 +145,6 @@ def parse_ts(value):
         from datetime import timezone
         dt = dt.replace(tzinfo=timezone.utc)
     return dt.timestamp()
-
-
-def parse_media_session(text, package=""):
-    blocks = []
-    cur = None
-    for line in text.splitlines():
-        if "package=" in line:
-            if cur:
-                blocks.append(cur)
-            cur = [line]
-        elif cur is not None:
-            cur.append(line)
-    if cur:
-        blocks.append(cur)
-    chosen = None
-    for block in blocks:
-        body = "\n".join(block)
-        pm = re.search(r"package=([\w.]+)", body)
-        pkg = pm.group(1) if pm else ""
-        sm = re.search(r"state=PlaybackState \{state=(\d+)(?:, position=(-?\d+))?", body)
-        if not sm:
-            continue
-        state = int(sm.group(1))
-        pos = int(sm.group(2) or 0)
-        tm = re.search(r"(?:^|[\s,{])title=([^,}\n]+)", body)
-        title = tm.group(1).strip() if tm else ""
-        item = {"package": pkg, "state": state, "pos": max(0, pos),
-                "paused": state != 3, "title": title}
-        if package:
-            if pkg == package:
-                return item
-            continue
-        if state in (2, 3):
-            return item
-    return None
-
-
-def adb_media_loop():
-    last_sig = None
-    while True:
-        try:
-            conf = {}
-            if os.path.isfile(ADB_CONF):
-                with open(ADB_CONF, "r", encoding="utf-8") as fh:
-                    conf = json.load(fh)
-            if not conf.get("enabled") or not conf.get("serial"):
-                time.sleep(3)
-                continue
-            serial = str(conf.get("serial"))
-            package = str(conf.get("package") or "")
-            if not os.path.isfile(ADB_BIN):
-                time.sleep(10)
-                continue
-            proc = subprocess.run([ADB_BIN, "-s", serial, "shell", "dumpsys", "media_session"],
-                                  capture_output=True, text=True, timeout=6)
-            parsed = parse_media_session(proc.stdout or "", package)
-            if parsed and parsed.get("title"):
-                PLAY_REPORT.update(guid="", title=parsed["title"], paused=parsed["paused"],
-                                   pos=parsed["pos"],
-                                   dur=PLAY_REPORT.get("dur", 0), recv=time.time())
-                sig = (parsed["title"], parsed["paused"], parsed["pos"] // 2000)
-                if sig != last_sig:
-                    last_sig = sig
-        except Exception:  # noqa: BLE001
-            pass
-        time.sleep(1.2)
-
-
-def norm_title(value):
-    return re.sub(r"[\s\-_/·.,，。'\"()（）\[\]]+", "", str(value or "")).lower()
-
-
-def report_debug():
-    rep = PLAY_REPORT
-    return {
-        "ageMs": int((time.time() - rep["recv"]) * 1000) if rep["recv"] else -1,
-        "guid": rep.get("guid", ""),
-        "title": rep.get("title", ""),
-        "paused": rep.get("paused", True),
-        "pos": rep.get("pos", 0),
-        "href": rep.get("href", "")[:160],
-        "src": rep.get("src", "")[:120],
-    }
-
-
-def report_matches(rep, meta):
-    if not rep:
-        return False, False
-    if rep.get("force"):
-        return True, bool(rep.get("paused"))
-    guid = meta.get("guid", "")
-    aguid = meta.get("aguid", "")
-    if rep.get("guid") and rep.get("guid") in (guid, aguid):
-        return True, bool(rep.get("paused"))
-    title = norm_title(meta.get("title", ""))
-    rtitle = norm_title(rep.get("title", ""))
-    if title and rtitle and (rtitle in title or title in rtitle):
-        return True, bool(rep.get("paused"))
-    return False, False
 
 
 def parse_lrc(text):
@@ -503,34 +399,7 @@ class Music:
         with self.lock:
             dur = self.meta.get("duration", 0) or 0
             guid = self.meta.get("guid", "")
-            rep = PLAY_REPORT
             now = time.time()
-            matched, rep_paused = report_matches(rep, self.meta)
-            fresh = matched and now - rep["recv"] < 6
-            held_pause = matched and rep_paused
-            if fresh or held_pause:
-                # 播放器网页主动上报：暂停一直保持，播放时按上报位置外推
-                paused = bool(rep["paused"])
-                pos = rep["pos"] if paused else rep["pos"] + (now - rep["recv"]) * 1000
-                pos = int(max(0, min(pos, dur if dur else pos)))
-                return {
-                    "playing": not paused,
-                    "paused": paused,
-                    "title": self.meta.get("title", ""),
-                    "artists": self.meta.get("artists", []),
-                    "album": self.meta.get("album", ""),
-                    "positionMs": pos,
-                    "durationMs": dur or rep["dur"],
-                    "startedAt": None,
-                    "cover": self.meta.get("cover", ""),
-                    "accent": self.accent,
-                    "guid": guid,
-                    "rev": self.rev,
-                    "cues": self.cues,
-                    "error": self.error,
-                    "source": "player",
-                    "report": report_debug(),
-                }
             elapsed = int((now - self.started) * 1000) if self.started else 0
             pos = max(0, min(elapsed, dur)) if dur else max(0, elapsed)
             paused = bool(dur) and elapsed >= dur
@@ -550,9 +419,7 @@ class Music:
                 "cues": self.cues,
                 "error": self.error,
                 "source": "clock",
-                "report": report_debug(),
             }
-
 
 class AgentWatch:
     def __init__(self):
@@ -932,22 +799,6 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._stream()
             return
-        if path == "/player.js":
-            try:
-                with open(os.path.join(STATIC, "player.js"), "rb") as fh:
-                    data = fh.read()
-            except OSError:
-                self._json(404, {"ok": False, "error": "missing"})
-                return
-            self.send_response(200)
-            self.send_header("Content-Type", "text/javascript; charset=utf-8")
-            self.send_header("Content-Length", str(len(data)))
-            self.send_header("Cache-Control", "no-cache")
-            self.send_header("Cross-Origin-Resource-Policy", "cross-origin")
-            self.send_header("Access-Control-Allow-Origin", "*")
-            self.end_headers()
-            self.wfile.write(data)
-            return
         if path in ("/setup", "/admin"):
             self._setup_page()
             return
@@ -1007,28 +858,6 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
-        if parsed.path == "/api/play":
-            length = int(self.headers.get("Content-Length") or 0)
-            raw = self.rfile.read(min(max(length, 0), 4096)) if length else b"{}"
-            try:
-                body = json.loads(raw.decode("utf-8", "replace") or "{}")
-            except json.JSONDecodeError:
-                body = {}
-            guid = str(body.get("guid") or "")[:64]
-            title = str(body.get("title") or "")[:120]
-            href = str(body.get("href") or "")[:300]
-            src = str(body.get("src") or "")[:300]
-            hello = bool(body.get("hello"))
-            if guid or title or hello:
-                try:
-                    pos = max(0, int(body.get("positionMs") or 0))
-                    dur = max(0, int(body.get("durationMs") or 0))
-                except (TypeError, ValueError):
-                    pos, dur = 0, 0
-                PLAY_REPORT.update(guid=guid, title=title, paused=bool(body.get("paused")),
-                                   pos=pos, dur=dur, recv=time.time(), href=href, src=src)
-            self._headers(204, "text/plain", 0)
-            return
         if parsed.path == "/api/crash":
             length = int(self.headers.get("Content-Length") or 0)
             raw = self.rfile.read(min(max(length, 0), 65536)) if length else b""
@@ -1119,7 +948,6 @@ def mime_of(name):
 
 def main():
     threading.Thread(target=balance_loop, name="aurora-balance", daemon=True).start()
-    threading.Thread(target=adb_media_loop, name="aurora-adb-media", daemon=True).start()
     threading.Thread(target=refresh_loop, name="aurora-refresh", daemon=True).start()
     server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     server.daemon_threads = True

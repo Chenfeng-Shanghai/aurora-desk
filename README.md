@@ -5,7 +5,6 @@
 - 纯原生 Android（Java，无 WebView），全屏沉浸、左右滑动切页
 - 横屏自动变成一屏总览，不用滑动
 - 歌词页用当前专辑封面做高斯模糊背景，主色随封面变化
-- 支持网页、Windows、安卓三种播放进度上报方式
 - 服务端一键安装，自带配对码
 
 > 界面以深色玻璃卡片为主；截图里没有放个人数据，克隆后自己跑一下就能看到实际效果。
@@ -25,13 +24,13 @@
                                                            │
               ┌────────────────────────────────────────────┼────────────────────────────┐
               │                         │                  │                            │
-       飞牛音乐 SQLite             /proc、df、thermal    DeepSeek 余额 API        播放器状态上报
-       （歌曲/歌词/封面）          （CPU/内存/磁盘/温度）   （/user/balance）        （网页 / Windows / ADB）
+       飞牛音乐 SQLite             /proc、df、thermal    DeepSeek 余额 API
+       （歌曲/歌词/封面）          （CPU/内存/磁盘/温度）   （/user/balance）
 ```
 
 - **NAS 桥接服务**：Python 标准库，无第三方依赖；以 root 运行以读取飞牛音乐数据库、封面与系统指标
 - **Android App**：轮询长连接（SSE）接收状态，本地插值歌词进度
-- **音乐同步**：飞牛音乐本身不回传播放位置，所以需要播放端旁路上报。三种方式见下文
+- **音乐**：读取飞牛音乐播放记录、歌词与封面，按开播时间推算进度；不修改飞牛音乐页面
 
 ## 一键安装（NAS）
 
@@ -55,8 +54,7 @@ sudo ./tools/install.sh --deepseek-key sk-你的DeepSeekKey
 
 1. 把服务安装到 `/opt/aurora-desk`
 2. 创建并启动 `aurora-desk.service`（开机自启）
-3. 给飞牛音乐首页注入播放上报脚本（原文件备份到 `data/music-index.backup.html`）
-4. 生成配对码并打印访问地址
+3. 生成配对码并打印访问地址
 
 随时查看配对码：
 
@@ -69,15 +67,14 @@ sudo cat /var/apps/com.aurora.notes/var/pair-code.txt
 常用参数：
 
 ```bash
-sudo ./tools/install.sh --port 8791 --prefix /opt/aurora-desk --no-inject
+sudo ./tools/install.sh --port 8791 --prefix /opt/aurora-desk
 ```
 
-卸载 / 恢复音乐页：
+卸载：
 
 ```bash
 sudo ./tools/uninstall.sh          # 停服务，保留数据
 sudo ./tools/uninstall.sh --purge  # 连数据一起删
-./tools/restore-music.sh           # 只恢复音乐首页
 ```
 
 ## Docker 部署
@@ -100,13 +97,13 @@ cat data/pair.json        # 看配对码
 Release 里提供可直接在飞牛应用中心“手动安装”的包：
 
 ```text
-aurora-desk-5.0.2.fpk
+aurora-desk-5.0.3.fpk
 ```
 
 安装步骤：
 
 1. 打开飞牛「应用中心」→ 左下角「手动安装」
-2. 选择 `aurora-desk-5.0.2.fpk`
+2. 选择 `aurora-desk-5.0.3.fpk`
 3. 未签名包会提示“未经验证应用”，确认继续
 4. 安装完成后从桌面「极光副屏」打开，会进入**服务端管理页**：显示授权码、服务地址和手机 App 下载入口
 
@@ -122,7 +119,6 @@ aurora-desk-5.0.2.fpk
   sudo chmod 600 /var/apps/com.aurora.notes/var/deepseek.key
   sudo appcenter-cli stop com.aurora.notes && sudo appcenter-cli start com.aurora.notes
   ```
-- 卸载时会自动恢复被注入的飞牛音乐首页
 - 本地重新构建：`cd fpk && APK=/path/to/aurora-desk.apk ./build.sh`（需要 `fnpack` 与 ImageMagick；APK 会一起打进 FPK，管理页可直接下载）
 - 上架应用中心需要飞牛开发者证书签名；申请步骤见 <https://developer.fnnas.com/docs/quick-started/app-signing/>
 - 签名构建：
@@ -146,37 +142,14 @@ export ANDROID_SDK_ROOT=/path/to/android-sdk
 
 安装后打开 App，输入安装脚本打印的配对码即可；服务地址填 NAS 的局域网 IP + 端口 `8791`（例如 `http://192.168.1.10:8791`），可在配对页修改。
 
-## 音乐进度同步
+## 音乐
 
-### 1. 网页 / 飞牛桌面端的网页版
+服务以只读方式读取飞牛音乐的播放记录、歌词库和专辑封面：
 
-安装脚本会往 `/usr/local/apps/@appcenter/trim.music/static/index.html` 末尾注入 `player.js`，钩住 `<audio>` 的播放、暂停、拖动和进度，每 450ms 上报一次。
-
-- 装好后**刷新一次音乐页面**（Ctrl+F5 / 重启客户端）
-- 支持多个客户端同时上报，服务端只接受“当前这一首”的状态
-- 音乐 App 升级覆盖页面后，重跑 `tools/inject-music.py` 即可恢复
-
-### 2. Windows 原生客户端
-
-运行 [tools/windows/media-reporter.ps1](tools/windows/media-reporter.ps1)，读取 Windows 系统媒体会话（SMTC）后上报：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File media-reporter.ps1 -Bridge http://<NAS-IP>:8791
-```
-
-只要播放器出现在 Windows 音量弹窗的媒体控制里，就能读到；不向系统暴露媒体会话的 Electron 客户端读不到。
-
-### 3. 安卓手机
-
-通过 ADB 轮询 `dumpsys media_session`，原生 App 也适用：
-
-```bash
-# 手机开启开发者选项 → 无线调试 → 使用配对码配对
-./tools/adb-pair.sh <手机IP> <配对端口> <配对码> <连接端口>
-./tools/adb-media-on.sh <手机IP> <连接端口>
-```
-
-配对后服务每 1.2 秒读一次播放状态。ADB 等于把手机 shell 暴露在局域网，建议只在内网开、用完关闭。
+- 显示当前歌曲、歌手、专辑、封面与歌词
+- 进度按 `play_history.updated_at`（开播时间）推算
+- 不修改飞牛音乐页面，不注入脚本，不采集或上报播放状态
+- 飞牛音乐本身不提供暂停/拖动状态接口，因此暂停、拖动和跨设备进度无法精确同步
 
 ## DeepSeek 余额
 
@@ -197,15 +170,14 @@ Key 只留在 NAS，不会下发到 App。
 | `AURORA_MUSIC_DB` | 飞牛音乐 SQLite | 播放记录 |
 | `AURORA_LYRIC_DIR` | 飞牛音乐歌词库 | LRC 歌词 |
 | `AURORA_COVER_DIR` | 飞牛音乐封面目录 | 专辑图 / 主色提取 |
-| `AURORA_ADB` | `adb` | ADB 可执行文件 |
 | `DEEPSEEK_API_KEY` | 空 | 余额接口 Key |
 
 ## 目录
 
 ```
-server/             NAS 桥接服务、播放器上报、Web 兜底界面
+server/             NAS 桥接服务、Web 兜底界面
 android/            原生 Android 工程与无 Gradle 构建脚本
-tools/              一键安装、远程安装、看配对码、卸载、音乐页注入、ADB、Windows 上报
+tools/              一键安装、远程安装、看配对码、卸载
 docker/             Dockerfile 与 docker-compose.yml
 fpk/                飞牛 FPK 工程与构建脚本
 ```
@@ -213,8 +185,6 @@ fpk/                飞牛 FPK 工程与构建脚本
 ## 安全
 
 - 桥接服务默认在局域网监听，靠配对码换取 token；不要直接暴露到公网
-- 注入只改飞牛音乐首页一行脚本，原文件有备份，可随时恢复
-- ADB 方案权限很大，请只在可信内网临时开启
 
 ## License
 

@@ -1,5 +1,5 @@
 appname=com.aurora.notes
-version=5.0.2
+version=5.0.3
 display_name=极光副屏
 desc=安卓桌面副屏的 NAS 桥接服务：智能体状态、飞牛音乐歌词、设备性能、DeepSeek 余额。
 source=thirdparty
@@ -14,4 +14,4 @@ service_port=8791
 checkport=true
 ctl_stop=true
 disable_authorization_path=true
-changelog=应用包名改为 com.aurora.notes；服务端管理页内置 APK。
+changelog=移除飞牛音乐页注入与所有播放上报；仅保留播放记录读取。

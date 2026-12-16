@@ -1,10 +1,7 @@
 #!/bin/bash
 DATA="${TRIM_PKGVAR:-/var/apps/com.aurora.notes/var}"
-PORT="${TRIM_SERVICE_PORT:-8791}"
 mkdir -p "$DATA"
 chmod 700 "$DATA"
-python3 "${TRIM_APPDEST}/tools/inject-music.py" --bridge-port "$PORT" \
-    --backup "$DATA/music-index.backup.html" || true
 "$(dirname "$0")/main" start || true
 sleep 1
 if [ -f "$DATA/pair.json" ]; then

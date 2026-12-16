@@ -1,5 +1,5 @@
 #!/bin/bash
-# 卸载极光副屏，并恢复被注入的飞牛音乐首页
+# 卸载极光副屏
 set -euo pipefail
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
@@ -21,9 +21,6 @@ if [ "$(id -u)" != "0" ]; then
   echo "请用 root 运行：sudo $0"
   exit 1
 fi
-
-python3 "$REPO/tools/inject-music.py" --restore \
-  --backup "$PREFIX/data/music-index.backup.html" || true
 
 systemctl disable --now "$SERVICE" 2>/dev/null || true
 rm -f "/etc/systemd/system/$SERVICE.service"
