@@ -1,5 +1,5 @@
 appname=com.aurora.notes
-version=5.0.5
+version=5.0.6
 display_name=极光副屏
 desc=安卓桌面副屏的 NAS 桥接服务：智能体状态、飞牛音乐歌词、设备性能、DeepSeek 余额。
 source=thirdparty
