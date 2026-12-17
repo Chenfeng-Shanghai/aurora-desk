@@ -29,7 +29,7 @@ LYRIC_DIR = os.environ.get("AURORA_LYRIC_DIR", "/vol2/@appmeta/trim.music/lyric-
 COVER_DIR = os.environ.get("AURORA_COVER_DIR", "/vol2/@appmeta/trim.music/cover/album")
 CACHE_DIR = os.path.join(DATA, "cache")
 PORT = int(os.environ.get("AURORA_PORT", "8791"))
-APP_VERSION = os.environ.get("AURORA_VERSION", "5.0.6")
+APP_VERSION = os.environ.get("AURORA_VERSION", "5.0.7")
 AURORA_BIND = os.environ.get("AURORA_BIND", "lan")
 GATEWAY_PREFIX = os.environ.get("GATEWAY_PREFIX", "").rstrip("/")
 AURORA_SOCKET = os.environ.get("AURORA_SOCKET", "")
@@ -84,6 +84,19 @@ BALANCE = {"ok": False, "currency": "CNY", "total": 0.0, "granted": 0.0,
 KEY_FILE = os.path.join(DATA, "deepseek.key")
 
 
+TUNNEL_IF_PREFIXES = (
+    "wg", "tun", "tap", "ppp", "ipsec", "vti", "xfrm", "tailscale", "zt",
+    "docker", "veth", "br-", "virbr", "cni", "flannel", "kube", "calico",
+    "cilium", "gre", "gretap", "erspan", "sit", "ip6tnl", "utun", "lxcbr",
+    "lxdbr", "podman", "tunl", "ipip", "wireguard",
+)
+
+
+def is_tunnel_if(name):
+    """VPN / tunnel / container interfaces must not be exposed by the LAN API."""
+    return (name or "").lower().startswith(TUNNEL_IF_PREFIXES)
+
+
 def lan_ips():
     ips = []
     try:
@@ -94,8 +107,8 @@ def lan_ips():
         parts = line.split()
         if len(parts) < 4 or parts[2] != "inet":
             continue
-        ip = parts[3].split("/")[0]
-        if ip.startswith(("127.", "172.", "198.18.")):
+        ifname, ip = parts[1], parts[3].split("/")[0]
+        if is_tunnel_if(ifname) or ip.startswith(("127.", "172.", "198.18.")):
             continue
         ips.append(ip)
     return ips or ["127.0.0.1"]
@@ -119,7 +132,7 @@ def primary_lan_ip():
         if ip.startswith("192.168."):
             return ip
     for ip in ips:
-        if ip.startswith("10.") and not ip.startswith("10.66."):
+        if ip.startswith("10."):
             return ip
     return ips[0] if ips else "127.0.0.1"
 

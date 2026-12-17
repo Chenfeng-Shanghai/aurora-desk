@@ -98,13 +98,13 @@ cat data/pair.json        # 看配对码
 Release 里提供可直接在飞牛应用中心“手动安装”的包：
 
 ```text
-aurora-desk-5.0.6.fpk
+aurora-desk-5.0.7.fpk
 ```
 
 安装步骤：
 
 1. 打开飞牛「应用中心」→ 左下角「手动安装」
-2. 选择 `aurora-desk-5.0.6.fpk`
+2. 选择 `aurora-desk-5.0.7.fpk`
 3. 未签名包会提示“未经验证应用”，确认继续
 4. 安装完成后从桌面「极光副屏」打开；入口走飞牛统一网关，需要先登录 NAS，再进入**服务端管理页**：显示 8 位授权码、服务地址和手机 App 下载入口
 
@@ -112,7 +112,7 @@ aurora-desk-5.0.6.fpk
 
 说明：
 
-- FPK 以包用户 `aurora-desk` 运行（不是 root），由应用中心管理启停；8791 只绑定私网地址，只提供 Bearer token 保护的设备 API；管理页不在 8791 上
+- FPK 以包用户 `aurora-desk` 运行（不是 root），由应用中心管理启停；8791 只绑定 LAN 私网地址（排除 VPN/隧道/容器网卡），只提供 Bearer token 保护的设备 API；管理页不在 8791 上
 - 配对码只显示在平台登录后的管理页（或 root 读取 `sudo cat /var/apps/com.aurora.notes/var/pair-code.txt`），8 位、随机生成；旧版本公开页已移除
 - 为了让包用户读取音乐库和 DSH 会话，需要最小 ACL（否则这两块显示为空）：
   ```bash
@@ -181,7 +181,7 @@ Key 只留在 NAS，不会下发到 App。
 | `AURORA_MUSIC_DB` | 飞牛音乐 SQLite | 播放记录 |
 | `AURORA_LYRIC_DIR` | 飞牛音乐歌词库 | LRC 歌词 |
 | `AURORA_COVER_DIR` | 飞牛音乐封面目录 | 专辑图 / 主色提取 |
-| `AURORA_BIND` | `lan` | API 监听：`lan` 只绑私网地址；也可写 `IP`/`IP,IP` 或 `0.0.0.0`（不推荐） |
+| `AURORA_BIND` | `lan` | API 监听：`lan` 只绑 LAN 私网地址，排除 VPN/隧道/容器网卡；也可写 `IP`/`IP,IP` 或 `0.0.0.0`（不推荐） |
 | `AURORA_SOCKET` | 空 | 飞牛统一网关的 Unix Socket 路径（FPK 使用） |
 | `GATEWAY_PREFIX` | 空 | 统一网关路径，如 `/app/com-aurora-notes` |
 | `AURORA_ALLOWED_USERS` | 空 | 可选，逗号分隔的 `X-Trim-Userid` 白名单；为空表示所有平台登录用户 |
@@ -200,7 +200,7 @@ fpk/                飞牛 FPK 工程与构建脚本
 ## 安全
 
 - FPK 管理页只通过飞牛统一网关访问，由 NAS 登录保护；服务器还会检查网关注入的 `X-Trim-Userid`
-- 8791 只监听私网地址，仅提供设备 API；所有业务接口需要 `Authorization: Bearer <token>`，不再接受 URL 查询参数里的 token
+- 8791 只监听 LAN 私网地址（排除 VPN/隧道/容器网卡），仅提供设备 API；所有业务接口需要 `Authorization: Bearer <token>`，不再接受 URL 查询参数里的 token
 - `/setup`、`/`、`/api/hello`、`/api/crash` 不再在 8791 上提供；未配对请求返回 401
 - 8 位配对码由 CSPRNG 生成，只在平台登录后的管理页显示；配对失败按 IP 限流（5 次锁 5 分钟）
 - FPK 以包用户 `aurora-desk` 运行；音乐库/歌词/封面/DSH 会话通过用户授权的最小 ACL 只读访问

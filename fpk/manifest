@@ -1,5 +1,5 @@
 appname=com.aurora.notes
-version=5.0.6
+version=5.0.7
 display_name=极光副屏
 desc=安卓桌面副屏的 NAS 桥接服务：智能体状态、飞牛音乐歌词、设备性能、DeepSeek 余额。
 source=thirdparty
@@ -15,4 +15,4 @@ checkport=true
 ctl_stop=true
 disable_authorization_path=true
 os_min_version=1.1.3100
-changelog=网关前缀改为 /app/com-aurora-notes（平台不接受带点前缀）；平台登录管理页。
+changelog=默认只绑定 LAN 私网地址，排除 VPN/隧道/容器网卡；平台登录管理页。

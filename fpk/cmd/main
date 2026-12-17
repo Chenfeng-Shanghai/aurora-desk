@@ -31,7 +31,7 @@ start_process() {
     cd "$TARGET/server" || return 1
     AURORA_DATA="$DATA" AURORA_PORT="$PORT" AURORA_BIND="lan" \
         AURORA_SOCKET="$TARGET/app.sock" GATEWAY_PREFIX="$GATEWAY_PREFIX" \
-        AURORA_VERSION="5.0.6" nohup python3 server.py >> "$LOG_FILE" 2>&1 &
+        AURORA_VERSION="5.0.7" nohup python3 server.py >> "$LOG_FILE" 2>&1 &
     printf '%s' "$!" > "$PID_FILE"
     sleep 1
     if status; then
