@@ -5,9 +5,9 @@
       "icon": "images/icon_{0}.png",
       "type": "iframe",
       "protocol": "",
-      "gatewayPrefix": "/app/com.aurora.notes",
+      "gatewayPrefix": "/app/com-aurora-notes",
       "gatewaySocket": "app.sock",
-      "url": "/app/com.aurora.notes",
+      "url": "/app/com-aurora-notes",
       "allUsers": false
     }
   }

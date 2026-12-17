@@ -98,13 +98,13 @@ cat data/pair.json        # 看配对码
 Release 里提供可直接在飞牛应用中心“手动安装”的包：
 
 ```text
-aurora-desk-5.0.4.fpk
+aurora-desk-5.0.5.fpk
 ```
 
 安装步骤：
 
 1. 打开飞牛「应用中心」→ 左下角「手动安装」
-2. 选择 `aurora-desk-5.0.4.fpk`
+2. 选择 `aurora-desk-5.0.5.fpk`
 3. 未签名包会提示“未经验证应用”，确认继续
 4. 安装完成后从桌面「极光副屏」打开；入口走飞牛统一网关，需要先登录 NAS，再进入**服务端管理页**：显示 8 位授权码、服务地址和手机 App 下载入口
 
@@ -183,7 +183,7 @@ Key 只留在 NAS，不会下发到 App。
 | `AURORA_COVER_DIR` | 飞牛音乐封面目录 | 专辑图 / 主色提取 |
 | `AURORA_BIND` | `lan` | API 监听：`lan` 只绑私网地址；也可写 `IP`/`IP,IP` 或 `0.0.0.0`（不推荐） |
 | `AURORA_SOCKET` | 空 | 飞牛统一网关的 Unix Socket 路径（FPK 使用） |
-| `GATEWAY_PREFIX` | 空 | 统一网关路径，如 `/app/com.aurora.notes` |
+| `GATEWAY_PREFIX` | 空 | 统一网关路径，如 `/app/com-aurora-notes` |
 | `AURORA_ALLOWED_USERS` | 空 | 可选，逗号分隔的 `X-Trim-Userid` 白名单；为空表示所有平台登录用户 |
 | `DEEPSEEK_API_KEY` | 空 | 余额接口 Key |
 
