@@ -22,5 +22,5 @@ fi
 CODE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("code",""))' "$FILE")
 echo "配对码: $CODE"
 IP=$(ip -4 -o addr show 2>/dev/null | awk '$2!="lo" && $4!~/^127\./ {split($4,a,"/"); print a[1]; exit}')
-echo "服务地址: http://${IP:-<NAS-IP>}:${PORT}/"
+echo "API 地址: http://${IP:-<NAS-IP>}:${PORT}/（仅设备 API）"
 echo "App 里填: ${IP:-<NAS-IP>}  端口 ${PORT}"

@@ -1003,7 +1003,7 @@ public class MainActivity extends Activity {
         TextView title = value("配对这台飞牛", 26, Theme.TEXT);
         title.setPadding(0, Theme.dp(this, 10), 0, 0);
         card.addView(title);
-        TextView hint = label("和服务器在同一个 Wi-Fi，输入屏上显示的配对码", 12, Theme.SUB, false);
+        TextView hint = label("和服务器在同一个 Wi-Fi，在飞牛应用中心的「极光副屏」管理页查看配对码", 12, Theme.SUB, false);
         hint.setLineSpacing(0, 1.35f);
         hint.setPadding(0, Theme.dp(this, 8), 0, Theme.dp(this, 20));
         card.addView(hint);
@@ -1021,7 +1021,7 @@ public class MainActivity extends Activity {
         card.addView(pairServer, new LinearLayout.LayoutParams(-1, -2));
 
         pairCode = new EditText(this);
-        pairCode.setHint("6 位配对码");
+        pairCode.setHint("8 位配对码");
         pairCode.setTextSize(26);
         pairCode.setGravity(Gravity.CENTER);
         pairCode.setTextColor(Theme.TEXT);

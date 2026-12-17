@@ -5,7 +5,7 @@
 - 纯原生 Android（Java，无 WebView），全屏沉浸、左右滑动切页
 - 横屏自动变成一屏总览，不用滑动
 - 歌词页用当前专辑封面做高斯模糊背景，主色随封面变化
-- 服务端一键安装，自带配对码
+- 服务端一键安装；FPK 管理页走飞牛账号登录，设备 API 使用令牌
 
 > 界面以深色玻璃卡片为主；截图里没有放个人数据，克隆后自己跑一下就能看到实际效果。
 >
@@ -13,7 +13,7 @@
 
 ## 关键词
 
-桌面显示 · 桌面副屏 · 桌搭小屏 · 安卓副屏 · 状态屏 · 飞牛 fnOS · DeepSeek Harness · DeepSeek 余额 · 飞牛音乐歌词 · 设备监控 · 桌面时钟 · 桌宠（浏览器兜底页）
+桌面显示 · 桌面副屏 · 桌搭小屏 · 安卓副屏 · 状态屏 · 飞牛 fnOS · DeepSeek Harness · DeepSeek 余额 · 飞牛音乐歌词 · 设备监控 · 桌面时钟
 
 ## 架构
 
@@ -28,7 +28,7 @@
        （歌曲/歌词/封面）          （CPU/内存/磁盘/温度）   （/user/balance）
 ```
 
-- **NAS 桥接服务**：Python 标准库，无第三方依赖；以 root 运行以读取飞牛音乐数据库、封面与系统指标
+- **NAS 桥接服务**：Python 标准库，无第三方依赖；FPK 以包用户运行，只读访问所需的音乐库、封面/歌词和 DSH 会话
 - **Android App**：轮询长连接（SSE）接收状态，本地插值歌词进度
 - **音乐**：读取飞牛音乐播放记录、歌词与封面，按开播时间推算进度；不修改飞牛音乐页面
 
@@ -54,7 +54,7 @@ sudo ./tools/install.sh --deepseek-key sk-你的DeepSeekKey
 
 1. 把服务安装到 `/opt/aurora-desk`
 2. 创建并启动 `aurora-desk.service`（开机自启）
-3. 生成配对码并打印访问地址
+3. 生成配对码并打印设备 API 地址
 
 随时查看配对码：
 
@@ -87,8 +87,9 @@ DEEPSEEK_API_KEY=sk-你的Key docker compose up -d --build
 cat data/pair.json        # 看配对码
 ```
 
-- 使用 `network_mode: host`，直接占用宿主机 8791，`/api/hello` 能拿到真实 LAN IP
-- 以 root 运行并只读挂载飞牛音乐数据库、封面/歌词和 DSH 会话目录
+- 使用 `network_mode: host`，只绑定宿主机私网地址的 8791；设备 API 需要 Bearer token
+- 容器内只读挂载飞牛音乐数据库、封面/歌词和 DSH 会话目录；管理页（统一网关/平台登录）只在 FPK 模式提供
+- Docker/源码部署没有平台网关，配对码请在宿主机查看 `docker/data/pair.json`
 - 如果 DSH 会话不在 `/vol2/@apphome/fn-deepseek-harness/sessions`，改 compose 里的挂载与 `AURORA_SESSIONS`
 - 更新：`git pull && docker compose up -d --build`
 
@@ -97,22 +98,32 @@ cat data/pair.json        # 看配对码
 Release 里提供可直接在飞牛应用中心“手动安装”的包：
 
 ```text
-aurora-desk-5.0.3.fpk
+aurora-desk-5.0.4.fpk
 ```
 
 安装步骤：
 
 1. 打开飞牛「应用中心」→ 左下角「手动安装」
-2. 选择 `aurora-desk-5.0.3.fpk`
+2. 选择 `aurora-desk-5.0.4.fpk`
 3. 未签名包会提示“未经验证应用”，确认继续
-4. 安装完成后从桌面「极光副屏」打开，会进入**服务端管理页**：显示授权码、服务地址和手机 App 下载入口
+4. 安装完成后从桌面「极光副屏」打开；入口走飞牛统一网关，需要先登录 NAS，再进入**服务端管理页**：显示 8 位授权码、服务地址和手机 App 下载入口
 
-这个页面是给 NAS 管理员的，不是显示端：它不会要求输入配对码，而是把授权码展示出来，引导你在手机/平板上安装 APK 并配对。
+这个页面是给 NAS 管理员登录后用的，不是显示端；它不会要求输入配对码，而是把授权码展示出来，引导你在手机/平板上安装 APK 并配对。
 
 说明：
 
-- FPK 以 **root** 运行（需要读飞牛音乐库与系统指标），由应用中心管理启停，端口 `8791`
-- 配对码在 `sudo cat /var/apps/com.aurora.notes/var/pair-code.txt`（实际路径 `/vol2/@appdata/com.aurora.notes/pair-code.txt`）
+- FPK 以包用户 `aurora-desk` 运行（不是 root），由应用中心管理启停；8791 只绑定私网地址，只提供 Bearer token 保护的设备 API；管理页不在 8791 上
+- 配对码只显示在平台登录后的管理页（或 root 读取 `sudo cat /var/apps/com.aurora.notes/var/pair-code.txt`），8 位、随机生成；旧版本公开页已移除
+- 为了让包用户读取音乐库和 DSH 会话，需要最小 ACL（否则这两块显示为空）：
+  ```bash
+  sudo setfacl -m u:aurora-desk:rx /vol2/@apphome/fn-deepseek-harness
+  sudo setfacl -R -m u:aurora-desk:rX /vol2/@apphome/fn-deepseek-harness/sessions
+  sudo setfacl -m u:aurora-desk:rx /usr/local/apps/@appdata/trim.music
+  sudo setfacl -R -m u:aurora-desk:rX /usr/local/apps/@appdata/trim.music/db
+  sudo setfacl -m u:aurora-desk:rx /vol2/@appmeta/trim.music
+  sudo setfacl -R -m u:aurora-desk:rX /vol2/@appmeta/trim.music/cover /vol2/@appmeta/trim.music/lyric-sqlite
+  ```
+- 本版本 Android APK 为 5.1.0，流式接口改用 `Authorization: Bearer`；旧 5.0.0 APK 不再兼容，请从管理页重新下载
 - 配置 DeepSeek Key（可选）：
   ```bash
   sudo sh -c 'echo sk-你的Key > /var/apps/com.aurora.notes/var/deepseek.key'
@@ -140,7 +151,7 @@ export ANDROID_SDK_ROOT=/path/to/android-sdk
 
 产物：`android/build/aurora-desk.apk`。首次编译会用 `keytool` 生成签名（`android/keystore/`，不要提交）。
 
-安装后打开 App，输入安装脚本打印的配对码即可；服务地址填 NAS 的局域网 IP + 端口 `8791`（例如 `http://192.168.1.10:8791`），可在配对页修改。
+在飞牛应用中心打开「极光副屏」管理页（需 NAS 登录），用 8 位授权码在手机上配对；服务地址填与手机同网段的 NAS 局域网 IP + 端口 `8791`（页面会列出可用地址）。本版本 APK 为 5.1.0，旧 5.0.0 需要卸载或覆盖安装后重新配对。
 
 ## 音乐
 
@@ -170,12 +181,16 @@ Key 只留在 NAS，不会下发到 App。
 | `AURORA_MUSIC_DB` | 飞牛音乐 SQLite | 播放记录 |
 | `AURORA_LYRIC_DIR` | 飞牛音乐歌词库 | LRC 歌词 |
 | `AURORA_COVER_DIR` | 飞牛音乐封面目录 | 专辑图 / 主色提取 |
+| `AURORA_BIND` | `lan` | API 监听：`lan` 只绑私网地址；也可写 `IP`/`IP,IP` 或 `0.0.0.0`（不推荐） |
+| `AURORA_SOCKET` | 空 | 飞牛统一网关的 Unix Socket 路径（FPK 使用） |
+| `GATEWAY_PREFIX` | 空 | 统一网关路径，如 `/app/com.aurora.notes` |
+| `AURORA_ALLOWED_USERS` | 空 | 可选，逗号分隔的 `X-Trim-Userid` 白名单；为空表示所有平台登录用户 |
 | `DEEPSEEK_API_KEY` | 空 | 余额接口 Key |
 
 ## 目录
 
 ```
-server/             NAS 桥接服务、Web 兜底界面
+server/             NAS 桥接服务与受平台登录保护的管理页
 android/            原生 Android 工程与无 Gradle 构建脚本
 tools/              一键安装、远程安装、看配对码、卸载
 docker/             Dockerfile 与 docker-compose.yml
@@ -184,7 +199,12 @@ fpk/                飞牛 FPK 工程与构建脚本
 
 ## 安全
 
-- 桥接服务默认在局域网监听，靠配对码换取 token；不要直接暴露到公网
+- FPK 管理页只通过飞牛统一网关访问，由 NAS 登录保护；服务器还会检查网关注入的 `X-Trim-Userid`
+- 8791 只监听私网地址，仅提供设备 API；所有业务接口需要 `Authorization: Bearer <token>`，不再接受 URL 查询参数里的 token
+- `/setup`、`/`、`/api/hello`、`/api/crash` 不再在 8791 上提供；未配对请求返回 401
+- 8 位配对码由 CSPRNG 生成，只在平台登录后的管理页显示；配对失败按 IP 限流（5 次锁 5 分钟）
+- FPK 以包用户 `aurora-desk` 运行；音乐库/歌词/封面/DSH 会话通过用户授权的最小 ACL 只读访问
+- 如果要把 API 端口暴露到公网，请自行加防火墙/反代，并保持 token 鉴权；不要把 8791 直接映射到公网
 
 ## License
 

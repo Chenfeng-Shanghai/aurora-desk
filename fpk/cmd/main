@@ -4,6 +4,8 @@ LOG_FILE="${TRIM_PKGVAR:-/var/apps/com.aurora.notes/var}/aurora.log"
 PID_FILE="${TRIM_PKGVAR:-/var/apps/com.aurora.notes/var}/app.pid"
 PORT="${TRIM_SERVICE_PORT:-8791}"
 DATA="${TRIM_PKGVAR:-/var/apps/com.aurora.notes/var}"
+TARGET="${TRIM_APPDEST:-/var/apps/com.aurora.notes/target}"
+GATEWAY_PREFIX="/app/com.aurora.notes"
 
 log_msg() { echo "$(date '+%Y-%m-%d %H:%M:%S') - $*" >> "$LOG_FILE"; }
 
@@ -26,8 +28,10 @@ start_process() {
     fi
     mkdir -p "$DATA"
     log_msg "starting on port ${PORT}"
-    cd "${TRIM_APPDEST:-/var/apps/com.aurora.notes/target}/server" || return 1
-    AURORA_DATA="$DATA" AURORA_PORT="$PORT" nohup python3 server.py >> "$LOG_FILE" 2>&1 &
+    cd "$TARGET/server" || return 1
+    AURORA_DATA="$DATA" AURORA_PORT="$PORT" AURORA_BIND="lan" \
+        AURORA_SOCKET="$TARGET/app.sock" GATEWAY_PREFIX="$GATEWAY_PREFIX" \
+        AURORA_VERSION="5.0.4" nohup python3 server.py >> "$LOG_FILE" 2>&1 &
     printf '%s' "$!" > "$PID_FILE"
     sleep 1
     if status; then

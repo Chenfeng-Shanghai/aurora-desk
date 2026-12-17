@@ -69,27 +69,6 @@ public final class Crash {
     }
 
     public static void send(final Context ctx, final String body) {
-        new Thread(() -> {
-            SharedPreferences sp = ctx.getSharedPreferences("jiguang", Context.MODE_PRIVATE);
-            String server = sp.getString("server", "http://192.168.0.8:8791");
-            HttpURLConnection c = null;
-            try {
-                c = (HttpURLConnection) new URL(server + "/api/crash").openConnection();
-                c.setConnectTimeout(3000);
-                c.setReadTimeout(3000);
-                c.setRequestMethod("POST");
-                c.setDoOutput(true);
-                byte[] data = body.getBytes(StandardCharsets.UTF_8);
-                c.setRequestProperty("Content-Type", "text/plain; charset=utf-8");
-                c.setFixedLengthStreamingMode(data.length);
-                OutputStream out = c.getOutputStream();
-                out.write(data);
-                out.close();
-                c.getResponseCode();
-            } catch (Throwable ignored) {
-            } finally {
-                if (c != null) c.disconnect();
-            }
-        }).start();
+        // 不再向服务端上传崩溃日志；本地 crash.txt 仍保留。
     }
 }

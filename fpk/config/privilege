@@ -1,7 +1,8 @@
 {
   "defaults": {
-    "run-as": "root"
+    "run-as": "package"
   },
   "username": "aurora-desk",
-  "groupname": "aurora-desk"
+  "groupname": "aurora-desk",
+  "join-groups": ["trim.music", "fn-deepseek-harness"]
 }

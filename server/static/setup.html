@@ -42,22 +42,22 @@ h1{font-size:clamp(24px,4vw,34px);font-weight:300;margin:10px 0 8px;letter-spaci
 <div class="wrap">
   <div class="brand"><span class="dot"></span> 极光副屏 · AURORA DESK</div>
   <div class="card">
-    <div class="kicker">服务端已就绪</div>
+    <div class="kicker">已通过飞牛账号登录</div>
     <h1>把手机变成桌面副屏</h1>
-    <p class="lead">NAS 负责数据，手机 / 平板只负责显示。在手机安装 App，填入下面的授权码即可配对。</p>
-    <div class="label">授权码</div>
+    <p class="lead">NAS 负责数据，手机 / 平板只负责显示。在手机安装 App，输入下面的 8 位授权码即可配对。</p>
+    <div class="label">8 位授权码</div>
     <div class="code" id="code">{{CODE}}</div>
     <button class="copy" id="copy">复制授权码</button>
     <div class="grid">
-      <div class="box"><div class="label">服务地址</div><div class="value">http://{{HOST}}:{{PORT}}</div></div>
+      <div class="box"><div class="label">服务地址（与手机同网段的）</div><div class="value">{{ADDRESSES}}</div></div>
       <div class="box"><div class="label">状态</div><div class="value ok">● 运行中</div></div>
     </div>
     <ol class="steps">
-      <li><b>下载 Android App</b><br><a class="btn" href="/download/apk">下载极光副屏 APK</a></li>
-      <li>安装后打开，服务器地址填 <code>http://{{HOST}}:{{PORT}}</code></li>
-      <li>输入授权码 <code>{{CODE}}</code>，开始使用</li>
+      <li><b>下载 Android App</b><br><a class="btn" href="{{PREFIX}}/download/apk">下载极光副屏 APK</a></li>
+      <li>安装后打开，服务器地址填上面任意一个与手机同网段的地址</li>
+      <li>输入 8 位授权码 <code>{{CODE}}</code>，开始使用</li>
     </ol>
-    <p class="note">这是 NAS 服务端管理页，不是显示端。显示端请用手机 / 平板安装 APK。<br>授权码等同配对凭证，请只分享给要配对的设备，并确保服务只在可信局域网内访问。</p>
+    <p class="note">这是仅通过飞牛账号登录后才能访问的 NAS 服务端管理页，不是显示端。显示端请用手机 / 平板安装 APK。<br>授权码等同配对凭证，只分享给要配对的设备。</p>
   </div>
   <div class="foot">aurora-desk · v{{VERSION}}</div>
 </div>

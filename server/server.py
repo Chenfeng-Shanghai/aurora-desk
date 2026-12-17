@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""极光副屏服务：智能体状态 + 飞牛音乐（含暂停）+ 本机性能。
+"""极光副屏服务：智能体状态 + 飞牛音乐 + 本机性能。
 
-以 root 运行：直接读飞牛音乐 SQLite，并用 ss 观察音频流活动。
+管理页只走飞牛统一网关（平台登录）；LAN 8791 只提供带 token 的设备 API。
 """
+import hmac
 import html as html_lib
+import ipaddress
 import json
 import os
 import re
 import secrets
 import sqlite3
+import socketserver
 import subprocess
 import threading
 import time
@@ -18,7 +21,6 @@ from urllib.parse import parse_qs, urlparse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(ROOT, "static")
-ASSETS = os.path.join(ROOT, "assets")
 DATA = os.environ.get("AURORA_DATA") or os.path.join(ROOT, "data")
 PAIR_PATH = os.path.join(DATA, "pair.json")
 SESSIONS = os.environ.get("AURORA_SESSIONS", "/vol2/@apphome/fn-deepseek-harness/sessions")
@@ -27,11 +29,15 @@ LYRIC_DIR = os.environ.get("AURORA_LYRIC_DIR", "/vol2/@appmeta/trim.music/lyric-
 COVER_DIR = os.environ.get("AURORA_COVER_DIR", "/vol2/@appmeta/trim.music/cover/album")
 CACHE_DIR = os.path.join(DATA, "cache")
 PORT = int(os.environ.get("AURORA_PORT", "8791"))
-APP_VERSION = os.environ.get("AURORA_VERSION", "5.0.3")
+APP_VERSION = os.environ.get("AURORA_VERSION", "5.0.4")
+AURORA_BIND = os.environ.get("AURORA_BIND", "lan")
+GATEWAY_PREFIX = os.environ.get("GATEWAY_PREFIX", "").rstrip("/")
+AURORA_SOCKET = os.environ.get("AURORA_SOCKET", "")
+AURORA_ALLOWED_USERS = os.environ.get("AURORA_ALLOWED_USERS", "")
 APK_PATH = os.path.join(STATIC, "download", "aurora-desk.apk")
 APK_URL = os.environ.get(
     "AURORA_APK_URL",
-    "https://github.com/Chenfeng-Shanghai/aurora-desk/releases/download/v5.0.0/aurora-desk-5.0.0.apk")
+    "https://github.com/Chenfeng-Shanghai/aurora-desk/releases/latest/download/aurora-desk-5.1.0.apk")
 PAUSE_GAP = float(os.environ.get("AURORA_PAUSE_GAP", "7"))
 SCAN_GAP = 0.35
 
@@ -59,7 +65,7 @@ def load_pair():
                 return json.load(fh)
         except (OSError, json.JSONDecodeError):
             pass
-    data = {"code": "%06d" % secrets.randbelow(1000000),
+    data = {"code": "%08d" % secrets.randbelow(100000000),
             "token": secrets.token_urlsafe(24), "createdAt": now_ms()}
     tmp = PAIR_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
@@ -70,7 +76,8 @@ def load_pair():
 
 
 PAIR = load_pair()
-FAILS = {"n": 0, "until": 0.0}
+FAILS = {"global": {"n": 0, "until": 0.0}, "by_ip": {}}
+FAILS_LOCK = threading.Lock()
 BALANCE_LOCK = threading.Lock()
 BALANCE = {"ok": False, "currency": "CNY", "total": 0.0, "granted": 0.0,
            "topped": 0.0, "available": False, "updated": 0, "error": "加载中"}
@@ -82,7 +89,7 @@ def lan_ips():
     try:
         out = subprocess.check_output(["ip", "-4", "-o", "addr", "show"], text=True)
     except (OSError, subprocess.CalledProcessError):
-        return ["192.168.0.8"]
+        return ["127.0.0.1"]
     for line in out.splitlines():
         parts = line.split()
         if len(parts) < 4 or parts[2] != "inet":
@@ -91,7 +98,39 @@ def lan_ips():
         if ip.startswith(("127.", "172.", "198.18.")):
             continue
         ips.append(ip)
-    return ips or ["192.168.0.8"]
+    return ips or ["127.0.0.1"]
+
+
+def private_lan_ips():
+    out = []
+    for ip in lan_ips():
+        try:
+            addr = ipaddress.ip_address(ip)
+        except ValueError:
+            continue
+        if addr.is_private and not addr.is_loopback:
+            out.append(ip)
+    return out
+
+
+def primary_lan_ip():
+    ips = private_lan_ips()
+    for ip in ips:
+        if ip.startswith("192.168."):
+            return ip
+    for ip in ips:
+        if ip.startswith("10.") and not ip.startswith("10.66."):
+            return ip
+    return ips[0] if ips else "127.0.0.1"
+
+
+def bind_hosts():
+    mode = AURORA_BIND.strip().lower()
+    if mode in ("0.0.0.0", "::"):
+        return [mode]
+    if mode in ("lan", ""):
+        return private_lan_ips() or ["127.0.0.1"]
+    return [x.strip() for x in mode.split(",") if x.strip()]
 
 
 def read_text(path):
@@ -726,17 +765,14 @@ class Handler(BaseHTTPRequestHandler):
         if length is not None:
             self.send_header("Content-Length", str(length))
         self.send_header("Cache-Control", "no-store")
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
-        self.send_header("Cross-Origin-Resource-Policy", "cross-origin")
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
 
     def _image(self, data, ctype):
         self.send_response(200)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("Cache-Control", "public, max-age=86400")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Cache-Control", "private, max-age=86400")
         self.end_headers()
         self.wfile.write(data)
 
@@ -745,12 +781,10 @@ class Handler(BaseHTTPRequestHandler):
         self._headers(code, "application/json; charset=utf-8", len(data))
         self.wfile.write(data)
 
-    def _authed(self, qs):
+    def _authed(self):
         header = self.headers.get("Authorization", "")
         token = header[7:].strip() if header.lower().startswith("bearer ") else ""
-        if not token:
-            token = (qs.get("token") or [""])[0]
-        return token == PAIR["token"]
+        return bool(token) and hmac.compare_digest(token, PAIR["token"])
 
     def do_OPTIONS(self):
         self._headers(204, "text/plain", 0)
@@ -758,11 +792,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         path, qs = parsed.path, parse_qs(parsed.query)
-        if path == "/api/hello":
-            self._json(200, {"ok": True, "name": "极光副屏", "ips": lan_ips(), "port": PORT})
-            return
         if path in ("/api/art", "/api/blur"):
-            if not self._authed(qs):
+            if not self._authed():
                 self._json(401, {"ok": False, "error": "未配对"})
                 return
             guid = (qs.get("guid") or [""])[0]
@@ -788,31 +819,17 @@ class Handler(BaseHTTPRequestHandler):
             self._image(data, "image/jpeg")
             return
         if path == "/api/state":
-            if not self._authed(qs):
+            if not self._authed():
                 self._json(401, {"ok": False, "error": "未配对"})
                 return
             self._json(200, snapshot())
             return
         if path == "/api/stream":
-            if not self._authed(qs):
+            if not self._authed():
                 self._json(401, {"ok": False, "error": "未配对"})
                 return
             self._stream()
             return
-        if path in ("/setup", "/admin"):
-            self._setup_page()
-            return
-        if path == "/download/apk":
-            self._download_apk()
-            return
-        if path in ("/", "/index.html"):
-            self._file(os.path.join(STATIC, "index.html"), "text/html; charset=utf-8")
-            return
-        for prefix, folder in (("/static/", STATIC), ("/assets/", ASSETS)):
-            if path.startswith(prefix):
-                name = os.path.basename(path)
-                self._file(os.path.join(folder, name), mime_of(name))
-                return
         self._json(404, {"ok": False, "error": "not found"})
 
     def _stream(self):
@@ -858,36 +875,40 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
-        if parsed.path == "/api/crash":
-            length = int(self.headers.get("Content-Length") or 0)
-            raw = self.rfile.read(min(max(length, 0), 65536)) if length else b""
-            text = raw.decode("utf-8", "replace")
-            os.makedirs(DATA, exist_ok=True)
-            with open(os.path.join(DATA, "crash.log"), "a", encoding="utf-8") as fh:
-                fh.write("\n===== %s =====\n%s\n" % (time.strftime("%Y-%m-%d %H:%M:%S"), text))
-            self._json(200, {"ok": True})
-            return
         if parsed.path != "/api/pair":
             self._json(404, {"ok": False, "error": "not found"})
             return
         now = time.time()
-        if FAILS["until"] > now:
-            self._json(429, {"ok": False, "error": "试得太勤，等一会儿"})
-            return
+        ip = self.client_address[0] if self.client_address else "?"
+        with FAILS_LOCK:
+            entry = FAILS["by_ip"].setdefault(ip, {"n": 0, "until": 0.0})
+            if FAILS["global"]["until"] > now or entry["until"] > now:
+                self._json(429, {"ok": False, "error": "试得太勤，等一会儿"})
+                return
         length = int(self.headers.get("Content-Length") or 0)
-        raw = self.rfile.read(min(length, 4096)) if length else b"{}"
+        raw = self.rfile.read(min(max(length, 0), 4096)) if length else b"{}"
         try:
             body = json.loads(raw.decode("utf-8") or "{}")
         except json.JSONDecodeError:
             body = {}
-        if str(body.get("code") or "").strip() != PAIR["code"]:
-            FAILS["n"] += 1
-            if FAILS["n"] >= 8:
-                FAILS["until"] = now + 60
-                FAILS["n"] = 0
+        submitted = str(body.get("code") or "").strip()
+        if not hmac.compare_digest(submitted, str(PAIR["code"])):
+            with FAILS_LOCK:
+                g = FAILS["global"]
+                g["n"] += 1
+                entry["n"] += 1
+                if g["n"] >= 20:
+                    g["until"] = now + 300
+                    g["n"] = 0
+                if entry["n"] >= 5:
+                    entry["until"] = now + 300
+                    entry["n"] = 0
             self._json(403, {"ok": False, "error": "配对码不对"})
             return
-        FAILS["n"] = 0
+        with FAILS_LOCK:
+            FAILS["global"]["n"] = 0
+            entry["n"] = 0
+            entry["until"] = 0.0
         self._json(200, {"ok": True, "token": PAIR["token"], "name": "极光副屏"})
 
     def _setup_page(self):
@@ -898,17 +919,17 @@ class Handler(BaseHTTPRequestHandler):
             self._json(500, {"ok": False, "error": "setup page missing"})
             return
         pair = load_pair()
-        requested = (self.headers.get("Host") or "").split(":")[0]
-        if re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", requested):
-            host = requested
-        else:
-            ips = lan_ips()
-            host = ips[0] if ips else "NAS-IP"
+        host = primary_lan_ip()
+        ips = private_lan_ips() or [host]
+        addresses = "<br>".join(
+            "http://%s:%d" % (html_lib.escape(ip), PORT) for ip in ips)
         code = html_lib.escape(str(pair.get("code", "")))
         page = (page.replace("{{CODE}}", code)
                     .replace("{{HOST}}", html_lib.escape(host))
+                    .replace("{{ADDRESSES}}", addresses)
                     .replace("{{PORT}}", str(PORT))
-                    .replace("{{VERSION}}", html_lib.escape(APP_VERSION)))
+                    .replace("{{VERSION}}", html_lib.escape(APP_VERSION))
+                    .replace("{{PREFIX}}", html_lib.escape(GATEWAY_PREFIX)))
         data = page.encode("utf-8")
         self._headers(200, "text/html; charset=utf-8", len(data))
         self.wfile.write(data)
@@ -929,30 +950,89 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Location", APK_URL)
         self.end_headers()
 
-    def _file(self, path, content_type):
-        if not os.path.isfile(path):
-            self._json(404, {"ok": False, "error": "missing"})
+class GatewayHandler(Handler):
+    """飞牛统一网关：只接受平台登录后的请求（网关注入 X-Trim-Userid）。"""
+
+    def _gateway_user(self):
+        user = (self.headers.get("X-Trim-Userid") or "").strip()
+        if not user:
+            return ""
+        allowed = [x.strip() for x in AURORA_ALLOWED_USERS.split(",") if x.strip()]
+        if allowed and user not in allowed:
+            return ""
+        return user
+
+    def _strip_prefix(self):
+        prefix = GATEWAY_PREFIX
+        if not prefix:
+            return True
+        if self.path in (prefix, prefix + "/"):
+            self.path = "/"
+            return True
+        if self.path.startswith(prefix + "/"):
+            self.path = self.path[len(prefix):]
+            return True
+        if self.path.startswith(prefix + "?"):
+            self.path = "/" + self.path[len(prefix):]
+            return True
+        # 网关可能已经剥离前缀；只接受明确的本地路径
+        return True
+
+    def do_GET(self):
+        if not self._gateway_user():
+            self._json(403, {"ok": False, "error": "需要飞牛账号登录"})
             return
-        with open(path, "rb") as fh:
-            data = fh.read()
-        self._headers(200, content_type, len(data))
-        self.wfile.write(data)
+        if not self._strip_prefix():
+            self._json(404, {"ok": False, "error": "not found"})
+            return
+        if self.path in ("/", "/setup", "/setup/"):
+            self._setup_page()
+            return
+        if self.path == "/download/apk":
+            self._download_apk()
+            return
+        super().do_GET()
+
+    def do_POST(self):
+        if not self._gateway_user():
+            self._json(403, {"ok": False, "error": "需要飞牛账号登录"})
+            return
+        if not self._strip_prefix():
+            self._json(404, {"ok": False, "error": "not found"})
+            return
+        super().do_POST()
 
 
-def mime_of(name):
-    ext = name.rsplit(".", 1)[-1].lower()
-    return {"html": "text/html; charset=utf-8", "css": "text/css; charset=utf-8",
-            "js": "text/javascript; charset=utf-8", "png": "image/png", "webp": "image/webp",
-            "svg": "image/svg+xml", "jpg": "image/jpeg"}.get(ext, "application/octet-stream")
+class ThreadingUnixHTTPServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
+    daemon_threads = True
 
 
 def main():
     threading.Thread(target=balance_loop, name="aurora-balance", daemon=True).start()
     threading.Thread(target=refresh_loop, name="aurora-refresh", daemon=True).start()
-    server = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
-    server.daemon_threads = True
-    print("aurora-desk listening on 0.0.0.0:%d" % PORT, flush=True)
-    server.serve_forever()
+
+    if AURORA_SOCKET:
+        if os.path.exists(AURORA_SOCKET):
+            os.unlink(AURORA_SOCKET)
+        gateway = ThreadingUnixHTTPServer(AURORA_SOCKET, GatewayHandler)
+        os.chmod(AURORA_SOCKET, 0o666)
+        threading.Thread(target=gateway.serve_forever, name="aurora-gateway", daemon=True).start()
+        print("aurora-desk gateway %s" % AURORA_SOCKET, flush=True)
+
+    servers = []
+    for host in bind_hosts():
+        try:
+            srv = ThreadingHTTPServer((host, PORT), Handler)
+            srv.daemon_threads = True
+            threading.Thread(target=srv.serve_forever, name="aurora-lan", daemon=True).start()
+            servers.append(srv)
+            print("aurora-desk API listening on %s:%d" % (host, PORT), flush=True)
+        except OSError as exc:
+            print("bind %s:%d failed: %s" % (host, PORT, exc), flush=True)
+    if not servers:
+        raise RuntimeError("no LAN address available for API")
+    while True:
+        time.sleep(1)
 
 
 if __name__ == "__main__":

@@ -69,7 +69,8 @@ public final class Api {
             while (!stop.stopped()) {
                 HttpURLConnection c = null;
                 try {
-                    c = open(server + "/api/stream?token=" + token, "GET");
+                    c = open(server + "/api/stream", "GET");
+                    c.setRequestProperty("Authorization", "Bearer " + token);
                     c.setReadTimeout(20000);
                     int code = c.getResponseCode();
                     if (code == 401) {
