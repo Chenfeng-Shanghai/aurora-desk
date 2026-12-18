@@ -22,23 +22,42 @@ status() {
     return 3
 }
 
+fail_start() {
+    log_msg "$1"
+    if [ -n "${TRIM_TEMP_LOGFILE:-}" ]; then
+        echo "$1" >> "$TRIM_TEMP_LOGFILE" 2>/dev/null || true
+    fi
+}
+
 start_process() {
     if status; then
         return 0
     fi
-    mkdir -p "$DATA"
+    mkdir -p "$DATA" || { fail_start "启动失败：无法创建应用数据目录。"; return 1; }
+    SOCKET="$TARGET/app.sock"
+    rm -f "$SOCKET"
     log_msg "starting on port ${PORT}"
-    cd "$TARGET/server" || return 1
+    cd "$TARGET/server" || { fail_start "启动失败：找不到服务目录。"; return 1; }
     AURORA_DATA="$DATA" AURORA_PORT="$PORT" AURORA_BIND="lan" \
-        AURORA_SOCKET="$TARGET/app.sock" GATEWAY_PREFIX="$GATEWAY_PREFIX" \
-        AURORA_VERSION="5.0.8" nohup python3 server.py >> "$LOG_FILE" 2>&1 &
-    printf '%s' "$!" > "$PID_FILE"
-    sleep 1
-    if status; then
-        log_msg "started pid $(cat "$PID_FILE")"
-        return 0
-    fi
-    log_msg "failed to start"
+        AURORA_SOCKET="$SOCKET" GATEWAY_PREFIX="$GATEWAY_PREFIX" \
+        AURORA_VERSION="5.0.9" nohup python3 server.py >> "$LOG_FILE" 2>&1 &
+    pid=$!
+    printf '%s' "$pid" > "$PID_FILE"
+    for _ in $(seq 1 20); do
+        if ! check_process "$pid"; then
+            rm -f "$PID_FILE"
+            fail_start "启动失败：服务进程已退出，请查看应用日志（$LOG_FILE）。"
+            return 1
+        fi
+        if [ -S "$SOCKET" ]; then
+            log_msg "started pid $pid"
+            return 0
+        fi
+        sleep 0.5
+    done
+    kill -TERM "$pid" 2>/dev/null || true
+    rm -f "$PID_FILE"
+    fail_start "启动失败：服务未在超时时间内就绪，请查看应用日志（$LOG_FILE）。"
     return 1
 }
 

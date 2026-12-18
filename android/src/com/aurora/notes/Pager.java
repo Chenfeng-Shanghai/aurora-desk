@@ -1,4 +1,4 @@
-package com.fnos.jiguang;
+package com.aurora.notes;
 
 import android.content.Context;
 import android.view.MotionEvent;

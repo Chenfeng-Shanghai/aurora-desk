@@ -1,4 +1,4 @@
-package com.fnos.jiguang;
+package com.aurora.notes;
 
 import android.app.Activity;
 import android.app.AlertDialog;

@@ -29,7 +29,7 @@ LYRIC_DIR = os.environ.get("AURORA_LYRIC_DIR", "/vol2/@appmeta/trim.music/lyric-
 COVER_DIR = os.environ.get("AURORA_COVER_DIR", "/vol2/@appmeta/trim.music/cover/album")
 CACHE_DIR = os.path.join(DATA, "cache")
 PORT = int(os.environ.get("AURORA_PORT", "8791"))
-APP_VERSION = os.environ.get("AURORA_VERSION", "5.0.8")
+APP_VERSION = os.environ.get("AURORA_VERSION", "5.0.9")
 AURORA_BIND = os.environ.get("AURORA_BIND", "lan")
 GATEWAY_PREFIX = os.environ.get("GATEWAY_PREFIX", "").rstrip("/")
 AURORA_SOCKET = os.environ.get("AURORA_SOCKET", "")
@@ -37,7 +37,7 @@ AURORA_ALLOWED_USERS = os.environ.get("AURORA_ALLOWED_USERS", "")
 APK_PATH = os.path.join(STATIC, "download", "aurora-desk.apk")
 APK_URL = os.environ.get(
     "AURORA_APK_URL",
-    "https://github.com/Chenfeng-Shanghai/aurora-desk/releases/latest/download/aurora-desk-5.1.1.apk")
+    "https://github.com/Chenfeng-Shanghai/aurora-desk/releases/latest/download/aurora-desk-5.2.0.apk")
 PAUSE_GAP = float(os.environ.get("AURORA_PAUSE_GAP", "7"))
 SCAN_GAP = 0.35
 
@@ -964,11 +964,13 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
 class GatewayHandler(Handler):
-    """飞牛统一网关：只接受平台登录后的请求（网关注入 X-Trim-Userid）。"""
+    """飞牛统一网关：只接受平台登录后的管理员请求（X-Trim-Userid / X-Trim-Isadmin）。"""
 
     def _gateway_user(self):
         user = (self.headers.get("X-Trim-Userid") or "").strip()
         if not user:
+            return ""
+        if (self.headers.get("X-Trim-Isadmin") or "").strip().lower() != "true":
             return ""
         allowed = [x.strip() for x in AURORA_ALLOWED_USERS.split(",") if x.strip()]
         if allowed and user not in allowed:
@@ -993,7 +995,7 @@ class GatewayHandler(Handler):
 
     def do_GET(self):
         if not self._gateway_user():
-            self._json(403, {"ok": False, "error": "需要飞牛账号登录"})
+            self._json(403, {"ok": False, "error": "需要飞牛管理员登录"})
             return
         if not self._strip_prefix():
             self._json(404, {"ok": False, "error": "not found"})
@@ -1008,7 +1010,7 @@ class GatewayHandler(Handler):
 
     def do_POST(self):
         if not self._gateway_user():
-            self._json(403, {"ok": False, "error": "需要飞牛账号登录"})
+            self._json(403, {"ok": False, "error": "需要飞牛管理员登录"})
             return
         if not self._strip_prefix():
             self._json(404, {"ok": False, "error": "not found"})

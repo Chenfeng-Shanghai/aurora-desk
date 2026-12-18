@@ -1,7 +1,7 @@
 appname=com.aurora.notes
-version=5.0.8
+version=5.0.9
 display_name=极光副屏
-desc=安卓桌面副屏的 NAS 桥接服务：智能体状态、飞牛音乐歌词、设备性能、DeepSeek 余额。
+desc=安卓桌面副屏的 NAS 桥接服务：智能体状态、飞牛音乐歌词、设备性能、DeepSeek 余额；配套 Android 客户端已随包提供，数据仅在本机/局域网处理。
 source=thirdparty
 platform=all
 maintainer=Aurora Desk
@@ -15,4 +15,4 @@ checkport=true
 ctl_stop=true
 disable_authorization_path=true
 os_min_version=1.1.3100
-changelog=移除对其它应用组的依赖，干净机器可直接安装；8791 仅绑定 LAN。
+changelog=仅 LAN 监听；管理页仅管理员；移除外部应用组依赖；修复安装并安全加固。

@@ -98,13 +98,13 @@ cat data/pair.json        # 看配对码
 Release 里提供可直接在飞牛应用中心“手动安装”的包：
 
 ```text
-aurora-desk-5.0.8.fpk
+aurora-desk-5.0.9.fpk
 ```
 
 安装步骤：
 
 1. 打开飞牛「应用中心」→ 左下角「手动安装」
-2. 选择 `aurora-desk-5.0.8.fpk`
+2. 选择 `aurora-desk-5.0.9.fpk`
 3. 未签名包会提示“未经验证应用”，确认继续
 4. 安装完成后从桌面「极光副屏」打开；入口走飞牛统一网关，需要先登录 NAS，再进入**服务端管理页**：显示 8 位授权码、服务地址和手机 App 下载入口
 
@@ -124,7 +124,8 @@ aurora-desk-5.0.8.fpk
   sudo setfacl -R -m u:aurora-desk:rX /vol2/@appmeta/trim.music/cover /vol2/@appmeta/trim.music/lyric-sqlite
   ```
 - FPK 不加入 `trim.music`/`fn-deepseek-harness` 等外部组，也不声明依赖其它应用；未安装飞牛音乐或 DSH 时仍可安装/启动，对应数据为空，安装后按需用 ACL 授权即可
-- 本版本 Android APK 为 5.1.1，流式接口改用 `Authorization: Bearer`；旧 5.0.0 APK 不再兼容，请从管理页重新下载
+- 本版本 Android APK 为 5.2.0，Android 包名改为 `com.aurora.notes`；旧 APK 需卸载后安装新包并重新配对
+- FPK 入口同时设置 `allUsers=false` 与 `control.accessPerm=readonly`，管理页服务端还会校验平台转发的 `X-Trim-Isadmin`，仅管理员可看配对码/下载 APK
 - 配置 DeepSeek Key（可选）：
   ```bash
   sudo sh -c 'echo sk-你的Key > /var/apps/com.aurora.notes/var/deepseek.key'
@@ -152,7 +153,7 @@ export ANDROID_SDK_ROOT=/path/to/android-sdk
 
 产物：`android/build/aurora-desk.apk`。首次编译会用 `keytool` 生成签名（`android/keystore/`，不要提交）。
 
-在飞牛应用中心打开「极光副屏」管理页（需 NAS 登录），用 8 位授权码在手机上配对；服务地址填与手机同网段的 NAS 局域网 IP + 端口 `8791`（页面会列出可用地址）。本版本 APK 为 5.1.0，旧 5.0.0 需要卸载或覆盖安装后重新配对。
+在飞牛应用中心打开「极光副屏」管理页（需 NAS 管理员登录），用 8 位授权码在手机上配对；服务地址填与手机同网段的 NAS 局域网 IP + 端口 `8791`（页面会列出可用地址）。本版本 APK 为 5.2.0（包名 `com.aurora.notes`），旧 APK 需卸载后安装新包并重新配对。
 
 ## 音乐
 
@@ -206,6 +207,19 @@ fpk/                飞牛 FPK 工程与构建脚本
 - 8 位配对码由 CSPRNG 生成，只在平台登录后的管理页显示；配对失败按 IP 限流（5 次锁 5 分钟）
 - FPK 以包用户 `aurora-desk` 运行；音乐库/歌词/封面/DSH 会话通过用户授权的最小 ACL 只读访问
 - 如果要把 API 端口暴露到公网，请自行加防火墙/反代，并保持 token 鉴权；不要把 8791 直接映射到公网
+
+## 隐私与合规
+
+- [隐私政策](PRIVACY.md)
+- [用户协议](TERMS.md)
+
+应用不设账号系统，不接入广告、统计或远程崩溃上报；智能体会话、音乐、设备指标和 DeepSeek Key 只在本机/局域网处理，开发者不接收。DeepSeek 余额查询会使用用户自己的 Key 调用 DeepSeek API。NAS 端以包用户运行、仅绑定 LAN 私网地址、管理页仅管理员可见，读取 DSH/音乐数据需要用户单独授予只读 ACL。
+
+如果提交开发者中心审核：
+
+- 隐私政策 URL 可填写 `https://github.com/Chenfeng-Shanghai/aurora-desk/blob/main/PRIVACY.md`
+- 用户协议 URL 可填写 `https://github.com/Chenfeng-Shanghai/aurora-desk/blob/main/TERMS.md`
+- 审核说明请注明：这是 NAS 端服务和配套 Android 显示客户端；APK 随 FPK 内置，不需要外部下载其他应用；管理入口仅管理员；未声明任何外部应用组/依赖。
 
 ## License
 

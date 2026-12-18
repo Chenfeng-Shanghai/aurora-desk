@@ -31,10 +31,10 @@ if [ -n "${APK:-}" ] && [ -f "$APK" ]; then
 fi
 
 SRC="$REPO/android/res/mipmap-xxxhdpi/ic_launcher.png"
-convert "$SRC" -resize 64x64 "$BUILD/ICON.PNG"
-convert "$SRC" -resize 256x256 "$BUILD/ICON_256.PNG"
+convert "$SRC" -colorspace sRGB -depth 8 -resize 64x64 "$BUILD/ICON.PNG"
+convert "$SRC" -colorspace sRGB -depth 8 -resize 256x256 "$BUILD/ICON_256.PNG"
 for s in 16 24 48 64 72 96 128 256; do
-  convert "$SRC" -resize ${s}x${s} "$BUILD/app/ui/images/icon_$s.png"
+  convert "$SRC" -colorspace sRGB -depth 8 -resize ${s}x${s} "$BUILD/app/ui/images/icon_$s.png"
 done
 
 cd "$ROOT"

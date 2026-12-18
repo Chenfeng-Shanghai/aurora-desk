@@ -1,4 +1,4 @@
-package com.fnos.jiguang;
+package com.aurora.notes;
 
 import android.os.Handler;
 import android.os.Looper;

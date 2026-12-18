@@ -1,4 +1,4 @@
-package com.fnos.jiguang;
+package com.aurora.notes;
 
 import android.annotation.TargetApi;
 import android.graphics.Insets;
