@@ -98,13 +98,13 @@ cat data/pair.json        # 看配对码
 Release 里提供可直接在飞牛应用中心“手动安装”的包：
 
 ```text
-aurora-desk-5.0.7.fpk
+aurora-desk-5.0.8.fpk
 ```
 
 安装步骤：
 
 1. 打开飞牛「应用中心」→ 左下角「手动安装」
-2. 选择 `aurora-desk-5.0.7.fpk`
+2. 选择 `aurora-desk-5.0.8.fpk`
 3. 未签名包会提示“未经验证应用”，确认继续
 4. 安装完成后从桌面「极光副屏」打开；入口走飞牛统一网关，需要先登录 NAS，再进入**服务端管理页**：显示 8 位授权码、服务地址和手机 App 下载入口
 
@@ -123,6 +123,7 @@ aurora-desk-5.0.7.fpk
   sudo setfacl -m u:aurora-desk:rx /vol2/@appmeta/trim.music
   sudo setfacl -R -m u:aurora-desk:rX /vol2/@appmeta/trim.music/cover /vol2/@appmeta/trim.music/lyric-sqlite
   ```
+- FPK 不加入 `trim.music`/`fn-deepseek-harness` 等外部组，也不声明依赖其它应用；未安装飞牛音乐或 DSH 时仍可安装/启动，对应数据为空，安装后按需用 ACL 授权即可
 - 本版本 Android APK 为 5.1.1，流式接口改用 `Authorization: Bearer`；旧 5.0.0 APK 不再兼容，请从管理页重新下载
 - 配置 DeepSeek Key（可选）：
   ```bash
