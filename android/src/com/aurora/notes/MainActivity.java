@@ -1046,6 +1046,10 @@ public class MainActivity extends Activity {
         glp.topMargin = Theme.dp(this, 16);
         card.addView(go, glp);
 
+        TextView contact = label("作者联系方式：QQ 群 543144599", 11, Theme.FAINT, false);
+        contact.setPadding(0, Theme.dp(this, 14), 0, 0);
+        card.addView(contact);
+
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(-1, -2);
         lp.gravity = Gravity.CENTER;
         lp.leftMargin = Theme.dp(this, 22);
@@ -1576,6 +1580,9 @@ public class MainActivity extends Activity {
         e.setTextSize(13);
         e.setSingleLine(true);
         box.addView(e);
+        TextView contact = label("作者联系方式：QQ 群 543144599", 12, Theme.SUB, false);
+        contact.setPadding(0, Theme.dp(this, 12), 0, 0);
+        box.addView(contact);
         new AlertDialog.Builder(this)
                 .setTitle("服务器")
                 .setView(box)
