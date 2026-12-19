@@ -2,7 +2,7 @@
 
 生效日期：2026-12-19
 
-极光副屏由 **Aurora Desk（GitHub：Chenfeng-Shanghai）** 开发和维护。本应用由 **NAS 端服务（FPK）** 和 **Android 客户端（随 FPK 内置的 APK，包名 `com.aurora.notes`）** 组成。本政策说明这两部分如何处理信息。
+极光副屏由 **chenfeng** 开发和维护（<https://xieyc.net>）。本应用由 **NAS 端服务（FPK）** 和 **Android 客户端（随 FPK 内置的 APK，包名 `com.aurora.notes`）** 组成。本政策说明这两部分如何处理信息。
 
 ## 1. 概述
 
@@ -85,7 +85,8 @@ Android 客户端用于连接用户自己的 NAS 并显示状态，处理范围�
 
 ## 11. 联系方式
 
-- 项目维护者：Aurora Desk
+- 项目维护者：chenfeng（<https://xieyc.net>）
 - 作者 QQ 群：**543144599**（使用交流与问题反馈）
 - 联系渠道：<https://github.com/Chenfeng-Shanghai/aurora-desk/issues>
 - 项目主页：<https://github.com/Chenfeng-Shanghai/aurora-desk>
+- 作者网站：<https://xieyc.net>

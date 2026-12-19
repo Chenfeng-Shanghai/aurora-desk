@@ -40,7 +40,7 @@ start_process() {
     cd "$TARGET/server" || { fail_start "启动失败：找不到服务目录。"; return 1; }
     AURORA_DATA="$DATA" AURORA_PORT="$PORT" AURORA_BIND="lan" \
         AURORA_SOCKET="$SOCKET" GATEWAY_PREFIX="$GATEWAY_PREFIX" \
-        AURORA_VERSION="5.0.10" nohup python3 server.py >> "$LOG_FILE" 2>&1 &
+        AURORA_VERSION="5.0.11" nohup python3 server.py >> "$LOG_FILE" 2>&1 &
     pid=$!
     printf '%s' "$pid" > "$PID_FILE"
     for _ in $(seq 1 20); do
