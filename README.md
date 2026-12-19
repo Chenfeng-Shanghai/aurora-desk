@@ -212,6 +212,7 @@ fpk/                飞牛 FPK 工程与构建脚本
 
 - [隐私政策](PRIVACY.md)
 - [用户协议](TERMS.md)
+- 作者联系方式：QQ 群 **543144599**；GitHub Issues：<https://github.com/Chenfeng-Shanghai/aurora-desk/issues>
 
 应用不设账号系统，不接入广告、统计或远程崩溃上报；智能体会话、音乐、设备指标和 DeepSeek Key 只在本机/局域网处理，开发者不接收。DeepSeek 余额查询会使用用户自己的 Key 调用 DeepSeek API。NAS 端以包用户运行、仅绑定 LAN 私网地址、管理页仅管理员可见，读取 DSH/音乐数据需要用户单独授予只读 ACL。
 

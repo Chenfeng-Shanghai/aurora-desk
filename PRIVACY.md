@@ -65,7 +65,7 @@ Android 客户端用于连接用户自己的 NAS 并显示状态，处理范围�
 - 更换/删除 DeepSeek API Key；
 - 在 Android 上清除本应用的本地数据。
 
-如需就隐私问题联系，请通过 GitHub Issues 联系项目维护者：<https://github.com/Chenfeng-Shanghai/aurora-desk/issues>。
+如需就隐私问题联系，请通过 GitHub Issues 联系项目维护者：<https://github.com/Chenfeng-Shanghai/aurora-desk/issues>；也可以加入作者 QQ 群：543144599。
 
 ## 8. 未成年人
 
@@ -86,5 +86,6 @@ Android 客户端用于连接用户自己的 NAS 并显示状态，处理范围�
 ## 11. 联系方式
 
 - 项目维护者：Aurora Desk
+- 作者 QQ 群：**543144599**（使用交流与问题反馈）
 - 联系渠道：<https://github.com/Chenfeng-Shanghai/aurora-desk/issues>
 - 项目主页：<https://github.com/Chenfeng-Shanghai/aurora-desk>

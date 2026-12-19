@@ -41,6 +41,7 @@
 
 ## 7. 联系方式
 
+- 作者 QQ 群：543144599
 - GitHub Issues：<https://github.com/Chenfeng-Shanghai/aurora-desk/issues>
 - 项目主页：<https://github.com/Chenfeng-Shanghai/aurora-desk>
 
