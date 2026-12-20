@@ -86,6 +86,7 @@ public final class Theme {
         if ("waiting".equals(state)) return WAITING;
         if ("done".equals(state)) return DONE;
         if ("error".equals(state)) return ERROR;
+        if ("unavailable".equals(state)) return WAITING;
         return IDLE;
     }
 

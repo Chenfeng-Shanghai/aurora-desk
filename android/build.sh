@@ -36,8 +36,8 @@ echo "== aapt2 link =="
   --java "$OUT/gen" \
   --min-sdk-version 24 \
   --target-sdk-version 35 \
-  --version-code "${VERSION_CODE:-34}" \
-  --version-name "${VERSION_NAME:-5.2.1}" \
+  --version-code "${VERSION_CODE:-35}" \
+  --version-name "${VERSION_NAME:-5.2.2}" \
   -o "$OUT/apk/base.apk"
 
 echo "== javac =="

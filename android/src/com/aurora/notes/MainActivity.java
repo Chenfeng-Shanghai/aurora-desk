@@ -100,6 +100,8 @@ public class MainActivity extends Activity {
     private String agentSig = "";
     private String coverGuid = "";
     private String accentHex = "#7FD7FF";
+    private String localAccentGuid = "";
+    private String localAccentHex = "";
     private int cueIndex = -1;
     private long lastTick;
     private long lastSparkAt;
@@ -571,7 +573,7 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, -2);
             slp.topMargin = Theme.dp(this, 5);
             col.addView(song, slp);
-            artist = label("admin · 飞牛音乐", 10, Theme.SUB, false);
+            artist = label("飞牛音乐", 10, Theme.SUB, false);
             artist.setMaxLines(1);
             artist.setEllipsize(android.text.TextUtils.TruncateAt.END);
             col.addView(artist);
@@ -640,7 +642,7 @@ public class MainActivity extends Activity {
         song.setGravity(Gravity.CENTER);
         song.setPadding(0, Theme.dp(this, 24), 0, 0);
         v.addView(song);
-        artist = label("admin · 飞牛音乐", 12.5f, Theme.SUB, false);
+        artist = label("飞牛音乐", 12.5f, Theme.SUB, false);
         artist.setGravity(Gravity.CENTER);
         artist.setPadding(0, Theme.dp(this, 6), 0, 0);
         v.addView(artist);
@@ -1142,14 +1144,22 @@ public class MainActivity extends Activity {
             String title = music.optString("title", "");
             String artists = joinArtists(music.optJSONArray("artists"));
             String album = music.optString("album", "");
+            String musicError = music.optString("error", "");
             if (title.isEmpty()) {
-                song.setText("还没检测到播放");
-                artist.setText("admin · 飞牛音乐");
-                lineNow.setText("等待播放");
-                lineNext.setText("");
+                if (!musicError.isEmpty()) {
+                    song.setText("音乐数据不可用");
+                    artist.setText("检查 NAS 数据目录授权 / ACL");
+                    lineNow.setText("请在应用设置中授权音乐数据目录");
+                    lineNext.setText("或按 README 配置管理员 ACL");
+                } else {
+                    song.setText("还没检测到播放");
+                    artist.setText("飞牛音乐");
+                    lineNow.setText("等待播放");
+                    lineNext.setText("");
+                }
             } else {
                 song.setText(title);
-                artist.setText(artists.isEmpty() ? "admin · 飞牛音乐"
+                artist.setText(artists.isEmpty() ? "飞牛音乐"
                         : artists + (album.isEmpty() ? "" : "  ·  " + album));
             }
             if (rev != musicRev) {
@@ -1170,7 +1180,11 @@ public class MainActivity extends Activity {
             }
             String cover = music.optString("cover", "");
             if (!cover.equals(coverGuid)) loadCover(cover);
-            applyAccent(music.optString("accent", "#7FD7FF"), false);
+            if (cover.equals(localAccentGuid) && !localAccentHex.isEmpty()) {
+                applyAccent(localAccentHex, false);
+            } else {
+                applyAccent(music.optString("accent", "#7FD7FF"), false);
+            }
             if (serverPaused && !phoneEngaged) {
                 // 服务端报告暂停时直接对齐
                 long remote = music.optLong("positionMs", frozenPos);
@@ -1320,15 +1334,22 @@ public class MainActivity extends Activity {
     private void loadCover(final String guid) {
         coverGuid = guid;
         if (guid.isEmpty()) {
+            localAccentGuid = "";
+            localAccentHex = "";
             bgA.animate().alpha(0f).setDuration(400).start();
             bgB.animate().alpha(0f).setDuration(400).start();
             art.animate().alpha(0f).setDuration(250).start();
             if (artNote != null) artNote.setVisibility(View.VISIBLE);
             return;
         }
+        if (!guid.equals(localAccentGuid)) {
+            localAccentGuid = "";
+            localAccentHex = "";
+        }
         new Thread(() -> {
             Bitmap artBmp = fetchBitmap("/api/art?guid=" + guid);
             Bitmap blurBmp = fetchBitmap("/api/blur?guid=" + guid);
+            final String localAccent = accentFromBitmap(artBmp);
             runOnUiThread(() -> {
                 if (!guid.equals(coverGuid)) return;
                 if (blurBmp != null) crossfadeBlur(blurBmp);
@@ -1338,8 +1359,44 @@ public class MainActivity extends Activity {
                     art.animate().alpha(1f).setDuration(420).start();
                     if (artNote != null) artNote.setVisibility(View.GONE);
                 }
+                if (!localAccent.isEmpty()) {
+                    localAccentGuid = guid;
+                    localAccentHex = localAccent;
+                    applyAccent(localAccent, true);
+                }
             });
         }).start();
+    }
+
+    private String accentFromBitmap(Bitmap src) {
+        if (src == null) return "";
+        try {
+            Bitmap small = Bitmap.createScaledBitmap(src, 24, 24, true);
+            int w = small.getWidth(), h = small.getHeight();
+            int[] pixels = new int[w * h];
+            small.getPixels(pixels, 0, w, 0, 0, w, h);
+            long rr = 0, gg = 0, bb = 0;
+            int n = 0;
+            for (int color : pixels) {
+                if (Color.alpha(color) < 128) continue;
+                rr += Color.red(color);
+                gg += Color.green(color);
+                bb += Color.blue(color);
+                n++;
+            }
+            if (n == 0) return "";
+            int r = (int) (rr / n), g = (int) (gg / n), b = (int) (bb / n);
+            int mx = Math.max(r, Math.max(g, b));
+            if (mx > 0 && mx < 96) {
+                double k = 150.0 / mx;
+                r = Math.min(255, (int) (r * k));
+                g = Math.min(255, (int) (g * k));
+                b = Math.min(255, (int) (b * k));
+            }
+            return String.format(Locale.US, "#%02X%02X%02X", r, g, b);
+        } catch (Throwable ignored) {
+            return "";
+        }
     }
 
     private void crossfadeBlur(Bitmap bmp) {
@@ -1408,7 +1465,7 @@ public class MainActivity extends Activity {
             } else if (phoneEngaged) {
                 paused = !phoneMusic;
             } else {
-                paused = pausedLocal;
+                paused = false;
             }
             if (paused && !pausedLocal) {
                 frozenPos = posBase + (now - posAt);

@@ -7,6 +7,7 @@ import hmac
 import html as html_lib
 import ipaddress
 import json
+import glob
 import os
 import re
 import secrets
@@ -23,13 +24,18 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 STATIC = os.path.join(ROOT, "static")
 DATA = os.environ.get("AURORA_DATA") or os.path.join(ROOT, "data")
 PAIR_PATH = os.path.join(DATA, "pair.json")
-SESSIONS = os.environ.get("AURORA_SESSIONS", "/vol2/@apphome/fn-deepseek-harness/sessions")
-MUSIC_DB = os.environ.get("AURORA_MUSIC_DB", "/usr/local/apps/@appdata/trim.music/db/music.db")
-LYRIC_DIR = os.environ.get("AURORA_LYRIC_DIR", "/vol2/@appmeta/trim.music/lyric-sqlite")
-COVER_DIR = os.environ.get("AURORA_COVER_DIR", "/vol2/@appmeta/trim.music/cover/album")
+SESSIONS_ENV = os.environ.get("AURORA_SESSIONS", "")
+MUSIC_DB_ENV = os.environ.get("AURORA_MUSIC_DB", "")
+LYRIC_DIR_ENV = os.environ.get("AURORA_LYRIC_DIR", "")
+COVER_DIR_ENV = os.environ.get("AURORA_COVER_DIR", "")
+SESSIONS = SESSIONS_ENV or "/vol2/@apphome/fn-deepseek-harness/sessions"
+MUSIC_DB = MUSIC_DB_ENV or "/usr/local/apps/@appdata/trim.music/db/music.db"
+LYRIC_DIR = LYRIC_DIR_ENV or "/vol2/@appmeta/trim.music/lyric-sqlite"
+COVER_DIR = COVER_DIR_ENV or "/vol2/@appmeta/trim.music/cover"
+COVER_ROOTS = []
 CACHE_DIR = os.path.join(DATA, "cache")
 PORT = int(os.environ.get("AURORA_PORT", "8791"))
-APP_VERSION = os.environ.get("AURORA_VERSION", "5.0.11")
+APP_VERSION = os.environ.get("AURORA_VERSION", "5.0.12")
 AURORA_BIND = os.environ.get("AURORA_BIND", "lan")
 GATEWAY_PREFIX = os.environ.get("GATEWAY_PREFIX", "").rstrip("/")
 AURORA_SOCKET = os.environ.get("AURORA_SOCKET", "")
@@ -37,7 +43,7 @@ AURORA_ALLOWED_USERS = os.environ.get("AURORA_ALLOWED_USERS", "")
 APK_PATH = os.path.join(STATIC, "download", "aurora-desk.apk")
 APK_URL = os.environ.get(
     "AURORA_APK_URL",
-    "https://github.com/Chenfeng-Shanghai/aurora-desk/releases/latest/download/aurora-desk-5.2.1.apk")
+    "https://github.com/Chenfeng-Shanghai/aurora-desk/releases/latest/download/aurora-desk-5.2.2.apk")
 PAUSE_GAP = float(os.environ.get("AURORA_PAUSE_GAP", "7"))
 SCAN_GAP = 0.35
 
@@ -49,8 +55,130 @@ TOOL_LABELS = {
 }
 STATE_LABEL = {
     "thinking": "思考中", "working": "工作中", "waiting": "等待你",
-    "done": "已完成", "error": "出错了", "idle": "待命",
+    "done": "已完成", "error": "出错了", "idle": "待命", "unavailable": "未连接",
 }
+
+
+def _authorized_paths():
+    raw = os.environ.get("TRIM_DATA_ACCESSIBLE_PATHS", "")
+    return [p.strip() for p in raw.split(":") if p.strip()]
+
+
+def _volume_roots():
+    return [p for p in sorted(glob.glob("/vol*")) if os.path.isdir(p)]
+
+
+def _first_existing(paths, kind):
+    check = os.path.isdir if kind == "dir" else os.path.isfile
+    for path in paths:
+        if path and check(path):
+            return path
+    return ""
+
+
+def resolve_data_paths():
+    """探测多卷数据源，并优先采用用户授权的目录。
+
+    应用仍然可以手工 ACL；这里只读已知目录，不自动修改权限。
+    """
+    global SESSIONS, MUSIC_DB, LYRIC_DIR, COVER_ROOTS, COVER_DIR
+    volumes = _volume_roots()
+    auth = _authorized_paths()
+
+    db_candidates = []
+    if MUSIC_DB_ENV:
+        db_candidates.append(MUSIC_DB_ENV)
+    db_candidates.append("/usr/local/apps/@appdata/trim.music/db/music.db")
+    for volume in volumes:
+        db_candidates.append(volume + "/@appdata/trim.music/db/music.db")
+        db_candidates.append(volume + "/@appmeta/trim.music/db/music.db")
+    for path in auth:
+        if os.path.isfile(path):
+            db_candidates.append(path)
+        else:
+            base = path.rstrip("/")
+            db_candidates.extend([
+                base + "/db/music.db",
+                base + "/music.db",
+                base + "/trim.music/db/music.db",
+                base + "/@appdata/trim.music/db/music.db",
+                base + "/@appmeta/trim.music/db/music.db",
+            ])
+    MUSIC_DB = _first_existing(db_candidates, "file") or MUSIC_DB_ENV \
+        or "/usr/local/apps/@appdata/trim.music/db/music.db"
+
+    lyric_candidates = []
+    if LYRIC_DIR_ENV:
+        lyric_candidates.append(LYRIC_DIR_ENV)
+    for volume in volumes:
+        lyric_candidates.append(volume + "/@appmeta/trim.music/lyric-sqlite")
+    for path in auth:
+        base = path.rstrip("/")
+        lyric_candidates.extend([
+            base + "/lyric-sqlite",
+            base + "/trim.music/lyric-sqlite",
+            base + "/@appmeta/trim.music/lyric-sqlite",
+        ])
+        if os.path.basename(base) == "lyric-sqlite":
+            lyric_candidates.append(base)
+    LYRIC_DIR = _first_existing(lyric_candidates, "dir") or LYRIC_DIR_ENV \
+        or "/vol2/@appmeta/trim.music/lyric-sqlite"
+
+    cover_candidates = []
+    if COVER_DIR_ENV:
+        root = COVER_DIR_ENV.rstrip("/")
+        if os.path.basename(root) in ("album", "track", "artist") \
+                and os.path.basename(os.path.dirname(root)) == "cover":
+            root = os.path.dirname(root)
+        cover_candidates.append(root)
+    for volume in volumes:
+        cover_candidates.append(volume + "/@appmeta/trim.music/cover")
+    for path in auth:
+        base = path.rstrip("/")
+        cover_candidates.extend([
+            base + "/cover",
+            base + "/trim.music/cover",
+            base + "/@appmeta/trim.music/cover",
+        ])
+        if os.path.basename(base) == "trim.music":
+            cover_candidates.append(base + "/cover")
+        if os.path.basename(base) == "@appmeta":
+            cover_candidates.append(base + "/trim.music/cover")
+        if os.path.basename(base) == "cover":
+            cover_candidates.append(base)
+        if os.path.basename(base) in ("album", "track", "artist") \
+                and os.path.basename(os.path.dirname(base)) == "cover":
+            cover_candidates.append(os.path.dirname(base))
+    COVER_ROOTS = []
+    for root in cover_candidates:
+        if root and os.path.isdir(root) and root not in COVER_ROOTS:
+            COVER_ROOTS.append(root)
+    COVER_DIR = COVER_ROOTS[0] if COVER_ROOTS else (
+        COVER_DIR_ENV or "/vol2/@appmeta/trim.music/cover")
+
+    sessions_candidates = []
+    if SESSIONS_ENV:
+        sessions_candidates.append(SESSIONS_ENV)
+    for volume in volumes:
+        sessions_candidates.append(volume + "/@apphome/fn-deepseek-harness/sessions")
+    for path in auth:
+        base = path.rstrip("/")
+        sessions_candidates.extend([
+            base + "/sessions",
+            base + "/fn-deepseek-harness/sessions",
+            base + "/@apphome/fn-deepseek-harness/sessions",
+        ])
+        if os.path.basename(base) == "sessions":
+            sessions_candidates.append(base)
+        if os.path.basename(base) == "fn-deepseek-harness":
+            sessions_candidates.append(base + "/sessions")
+        if os.path.basename(base) == "@apphome":
+            sessions_candidates.append(base + "/fn-deepseek-harness/sessions")
+    SESSIONS = _first_existing(sessions_candidates, "dir") or SESSIONS_ENV \
+        or "/vol2/@apphome/fn-deepseek-harness/sessions"
+
+
+resolve_data_paths()
 
 
 def now_ms():
@@ -293,11 +421,15 @@ COVER_ACCENT = {}
 def cover_file(guid, size="w600"):
     if not guid or len(guid) < 2:
         return None
-    for suffix in (size, "w400", "w160", ""):
-        name = guid + ("_" + suffix + ".jpg" if suffix else "")
-        path = os.path.join(COVER_DIR, guid[:2], name)
-        if os.path.isfile(path):
-            return path
+    roots = list(COVER_ROOTS) or [COVER_DIR]
+    for root in roots:
+        for sub in ("album", "track", "artist", ""):
+            base = os.path.join(root, sub) if sub else root
+            for suffix in (size, "w400", "w160", ""):
+                name = guid + ("_" + suffix + ".jpg" if suffix else "")
+                path = os.path.join(base, guid[:2], name)
+                if os.path.isfile(path):
+                    return path
     return None
 
 
@@ -356,7 +488,7 @@ def blurred_cover(guid):
 
 
 class Music:
-    """按播放记录时间推算位置；放完即暂停。"""
+    """按播放记录时间推算位置；检测到心跳后，心跳超时视为暂停。"""
 
     def __init__(self):
         self.lock = threading.Lock()
@@ -366,36 +498,53 @@ class Music:
         self.track_id = None
         self.stamp = None
         self.started = None
+        self.play_count = None
+        self.last_heartbeat = None
+        self.heartbeat_seen = False
+        self.paused = False
+        self.frozen_pos = 0.0
         self.error = ""
         self.accent = "#7FD7FF"
         self.lyric_cache = {}
 
     def _query(self):
+        if not MUSIC_DB or not os.path.isfile(MUSIC_DB):
+            raise sqlite3.OperationalError("music database not found")
         con = sqlite3.connect("file:%s?mode=ro" % MUSIC_DB, uri=True, timeout=2)
         con.row_factory = sqlite3.Row
         try:
-            row = con.execute(
-                """
-                select h.track_id, h.updated_at, t.guid as tguid, t.title, t.duration_ms, al.name as album,
+            base = """
+                select h.track_id, h.play_count, h.created_at, h.updated_at,
+                       t.guid as tguid, t.title, t.duration_ms, al.name as album,
                        t.cover_guid as tcover, al.cover_guid as acover,
                        (select l.stored_guid from lyric l where l.track_id=t.id order by l.id desc limit 1) as lyric_guid
                 from play_history h
                 join track t on t.id = h.track_id
                 left join album al on al.id = t.album_id
-                where h.user_id = (select id from user where name='admin' order by id limit 1)
-                order by h.updated_at desc limit 1
-                """
-            ).fetchone()
+            """
+            tail = " order by h.updated_at desc limit 1"
+            # 不绑定某个用户名：直接取全库最新播放记录。
+            row = con.execute(base + tail).fetchone()
             if not row:
                 return None
             artists = [r[0] for r in con.execute(
                 """select a.name from track_artist ta join artist a on a.id=ta.artist_id
                    where ta.track_id=? order by ta.artist_order, ta.id""", (row["track_id"],))]
+            tcover = row["tcover"] or ""
+            acover = row["acover"] or ""
+            cover = ""
+            for guid in (tcover, acover):
+                if guid and cover_file(guid):
+                    cover = guid
+                    break
+            if not cover:
+                cover = tcover or acover or ""
             return {"id": row["track_id"], "title": row["title"] or "", "album": row["album"] or "",
                     "artists": artists, "duration": int(row["duration_ms"] or 0),
                     "updated": row["updated_at"] or "", "lyric": row["lyric_guid"],
                     "guid": row["tguid"] or "",
-                    "cover": row["tcover"] or row["acover"] or ""}
+                    "cover": cover, "play_count": row["play_count"],
+                    "created": row["created_at"] or ""}
         finally:
             con.close()
 
@@ -423,29 +572,62 @@ class Music:
         return cues
 
     def tick(self):
+        if not MUSIC_DB or not os.path.isfile(MUSIC_DB):
+            with self.lock:
+                self.meta = {}
+                self.error = "music_db_missing"
+            return
         try:
             data = self._query()
-        except sqlite3.Error as exc:
-            self.error = str(exc)[:120]
+        except sqlite3.Error:
+            with self.lock:
+                self.meta = {}
+                self.error = "music_db_unavailable"
             return
         if not data:
             with self.lock:
                 self.meta = {}
+                self.error = ""
             return
+        now = time.time()
         with self.lock:
+            self.error = ""
             self.meta = data
-            if data["id"] != self.track_id:
+            new_play = (data["id"] != self.track_id
+                        or data["play_count"] != self.play_count)
+            if new_play:
                 self.track_id = data["id"]
+                self.play_count = data["play_count"]
                 self.stamp = data["updated"]
                 self.started = parse_ts(data["updated"])
+                self.last_heartbeat = self.started or now
+                self.heartbeat_seen = False
+                self.paused = False
+                self.frozen_pos = 0.0
                 self.cues = self._lyric(data["lyric"], data["id"])
                 self.accent = accent_of(data.get("cover", "")) or "#7FD7FF"
                 self.rev += 1
             elif data["updated"] != self.stamp:
-                # 同一首又播了一次，歌词从头开始
+                # 同一首、同一 play_count 的 updated_at 变化是播放心跳，不能重置进度。
                 self.stamp = data["updated"]
-                self.started = parse_ts(data["updated"])
-                self.rev += 1
+                self.heartbeat_seen = True
+                if self.paused:
+                    self.started = now - (self.frozen_pos / 1000.0)
+                    self.paused = False
+                self.last_heartbeat = now
+            dur = int(data.get("duration") or 0)
+            if self.started:
+                elapsed = max(0.0, now - self.started)
+                if dur > 0 and elapsed * 1000 >= dur:
+                    self.paused = True
+                    self.frozen_pos = float(dur)
+                elif self.heartbeat_seen and not self.paused and self.last_heartbeat:
+                    # 只有确认过 DB 在播放中更新过，才用“心跳超时”判断暂停，
+                    # 避免只写开播时间的音乐库被误判为暂停。
+                    if now - self.last_heartbeat > max(PAUSE_GAP + 3.0, 10.0):
+                        self.paused = True
+                        self.frozen_pos = max(0.0, min(
+                            (self.last_heartbeat - self.started) * 1000.0, float(dur)))
 
     def snapshot(self):
         with self.lock:
@@ -453,8 +635,11 @@ class Music:
             guid = self.meta.get("guid", "")
             now = time.time()
             elapsed = int((now - self.started) * 1000) if self.started else 0
-            pos = max(0, min(elapsed, dur)) if dur else max(0, elapsed)
-            paused = bool(dur) and elapsed >= dur
+            paused = self.paused or (bool(dur) and elapsed >= dur)
+            pos = int(self.frozen_pos) if self.paused else (
+                max(0, min(elapsed, dur)) if dur else max(0, elapsed))
+            if dur:
+                pos = max(0, min(pos, dur))
             return {
                 "playing": bool(self.meta) and not paused,
                 "paused": paused,
@@ -470,7 +655,7 @@ class Music:
                 "rev": self.rev,
                 "cues": self.cues,
                 "error": self.error,
-                "source": "clock",
+                "source": "heartbeat" if self.heartbeat_seen else "clock",
             }
 
 class AgentWatch:
@@ -534,8 +719,20 @@ class AgentWatch:
 
     def snapshot(self):
         found = []
+        if not SESSIONS or not os.path.isdir(SESSIONS):
+            return {"state": "unavailable", "label": STATE_LABEL["unavailable"],
+                    "detail": "未找到 DSH 会话目录，请检查 DSH 安装或授权目录",
+                    "title": "没有连接数据源", "model": "DeepSeek", "elapsed": 0,
+                    "age": 0, "sessions": []}
+        try:
+            workspaces = os.listdir(SESSIONS)
+        except OSError:
+            return {"state": "unavailable", "label": STATE_LABEL["unavailable"],
+                    "detail": "无法读取 DSH 会话目录，请检查数据目录权限",
+                    "title": "没有连接数据源", "model": "DeepSeek", "elapsed": 0,
+                    "age": 0, "sessions": []}
         if os.path.isdir(SESSIONS):
-            for ws in os.listdir(SESSIONS):
+            for ws in workspaces:
                 base = os.path.join(SESSIONS, ws)
                 if not os.path.isdir(base):
                     continue
@@ -727,9 +924,13 @@ HUB = {"agent": AgentWatch(), "metrics": Metrics(), "music": Music(),
 
 def refresh_loop():
     metrics_at = 0.0
+    paths_at = 0.0
     cached_metrics = HUB["metrics"].sample()
     while True:
         started = time.time()
+        if started - paths_at > 5.0:
+            resolve_data_paths()
+            paths_at = started
         try:
             HUB["music"].tick()
         except Exception as exc:  # noqa: BLE001

@@ -11,13 +11,41 @@ log_msg() { echo "$(date '+%Y-%m-%d %H:%M:%S') - $*" >> "$LOG_FILE"; }
 
 check_process() { kill -0 "$1" 2>/dev/null; }
 
+pid_is_ours() {
+    pid="$1"
+    case "$pid" in ''|*[!0-9]*) return 1 ;; esac
+    [ -r "/proc/$pid/cmdline" ] || return 1
+    tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q 'server.py' || return 1
+    cwd="$(readlink -f "/proc/$pid/cwd" 2>/dev/null || true)"
+    target_server="$(readlink -f "$TARGET/server" 2>/dev/null || true)"
+    [ -n "$cwd" ] && [ "$cwd" = "$target_server" ]
+}
+
+port_pid() {
+    pid=""
+    if command -v ss >/dev/null 2>&1; then
+        pid="$(ss -ltnp 2>/dev/null | awk -v p=":$PORT" '$4 ~ p"$" { print $0 }' \
+            | sed -n 's/.*pid=\([0-9]\+\).*/\1/p' | head -n 1)"
+    fi
+    if [ -z "$pid" ] && command -v fuser >/dev/null 2>&1; then
+        pid="$(fuser -n tcp "$PORT" 2>/dev/null | tr -s ' ' '\n' \
+            | grep -E '^[0-9]+$' | head -n 1)"
+    fi
+    [ -n "$pid" ] && echo "$pid"
+}
+
 status() {
     if [ -r "$PID_FILE" ]; then
         pid=$(head -n 1 "$PID_FILE" | tr -d '[:space:]')
-        if [ -n "$pid" ] && check_process "$pid"; then
+        if pid_is_ours "$pid"; then
             return 0
         fi
         rm -f "$PID_FILE"
+    fi
+    pid="$(port_pid)"
+    if [ -n "$pid" ] && pid_is_ours "$pid"; then
+        [ -d "$DATA" ] && printf '%s' "$pid" > "$PID_FILE"
+        return 0
     fi
     return 3
 }
@@ -33,6 +61,11 @@ start_process() {
     if status; then
         return 0
     fi
+    other_pid="$(port_pid)"
+    if [ -n "$other_pid" ] && ! pid_is_ours "$other_pid"; then
+        fail_start "启动失败：端口 ${PORT} 已被其他程序占用。"
+        return 1
+    fi
     mkdir -p "$DATA" || { fail_start "启动失败：无法创建应用数据目录。"; return 1; }
     SOCKET="$TARGET/app.sock"
     rm -f "$SOCKET"
@@ -40,7 +73,7 @@ start_process() {
     cd "$TARGET/server" || { fail_start "启动失败：找不到服务目录。"; return 1; }
     AURORA_DATA="$DATA" AURORA_PORT="$PORT" AURORA_BIND="lan" \
         AURORA_SOCKET="$SOCKET" GATEWAY_PREFIX="$GATEWAY_PREFIX" \
-        AURORA_VERSION="5.0.11" nohup python3 server.py >> "$LOG_FILE" 2>&1 &
+        AURORA_VERSION="5.0.12" nohup python3 server.py >> "$LOG_FILE" 2>&1 &
     pid=$!
     printf '%s' "$pid" > "$PID_FILE"
     for _ in $(seq 1 20); do
